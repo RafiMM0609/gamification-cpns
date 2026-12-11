@@ -1,0 +1,480 @@
+<Rive version="1" kind="fragment">
+    <!-- Embedded modular body-part image assets sliced from public/mascot/oyen-rive-parts.png -->
+    <ImageAsset file="assets/pencil.png" name="pencil" id="0:50"/>
+    <ImageAsset file="assets/tail.png" name="tail" id="0:51"/>
+    <ImageAsset file="assets/foot_l.png" name="foot_l" id="0:52"/>
+    <ImageAsset file="assets/foot_r.png" name="foot_r" id="0:53"/>
+    <ImageAsset file="assets/arm_left.png" name="arm_left" id="0:54"/>
+    <ImageAsset file="assets/arm_wave.png" name="arm_wave" id="0:55"/>
+    <ImageAsset file="assets/torso.png" name="torso" id="0:56"/>
+    <ImageAsset file="assets/head.png" name="head" id="0:57"/>
+    <ImageAsset file="assets/pupil_l.png" name="pupil_l" id="0:58"/>
+    <ImageAsset file="assets/pupil_r.png" name="pupil_r" id="0:59"/>
+    <ImageAsset file="assets/eye_happy_l.png" name="eye_happy_l" id="0:60"/>
+    <ImageAsset file="assets/eye_happy_r.png" name="eye_happy_r" id="0:61"/>
+    <ImageAsset file="assets/eye_dizzy_l.png" name="eye_dizzy_l" id="0:62"/>
+    <ImageAsset file="assets/eye_dizzy_r.png" name="eye_dizzy_r" id="0:63"/>
+    <ImageAsset file="assets/peci.png" name="peci" id="0:64"/>
+
+    <Artboard defaultStateMachineId="0:100" styleId="0:5" width="500" height="500" name="Oyen" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Layered Modular Oyen Character Rig (earlier sibling = in front) -->
+        <Node x="250" y="305" scaleX="0.62" scaleY="0.62" name="RootRig" id="0:10">
+            <Node x="0" y="0" name="JumpNode" id="0:11">
+                <Node x="0" y="0" name="BreathNode" id="0:18">
+                    <Node x="0" y="-164" name="HeadGroup" id="0:24">
+                        <!-- Indonesian Peci Hat (Lolos ASN Mood) -->
+                        <Image assetId="0:64" x="0" y="-132" opacity="0" name="PeciImg" id="0:35"/>
+
+                        <!-- Dizzy Spiral Eyes (Kena Soal TIU) -->
+                        <Node x="0" y="26" opacity="0" name="DizzyEyesGroup" id="0:32">
+                            <Image assetId="0:62" x="-69" y="0" name="EyeDizzyL" id="0:33"/>
+                            <Image assetId="0:63" x="70" y="0" name="EyeDizzyR" id="0:34"/>
+                        </Node>
+
+                        <!-- Happy / Sleepy Curved Eyes -->
+                        <Node x="0" y="26" opacity="0" name="HappyEyesGroup" id="0:29">
+                            <Image assetId="0:60" x="-69" y="0" name="EyeHappyL" id="0:30"/>
+                            <Image assetId="0:61" x="70" y="0" name="EyeHappyR" id="0:31"/>
+                        </Node>
+
+                        <!-- Normal Tracking Pupils -->
+                        <Node x="0" y="26" opacity="1" name="PupilsGroup" id="0:26">
+                            <Image assetId="0:58" x="-69" y="0" name="PupilL" id="0:27"/>
+                            <Image assetId="0:59" x="70" y="0" name="PupilR" id="0:28"/>
+                        </Node>
+
+                        <Image assetId="0:57" x="20" y="0" name="HeadImg" id="0:25"/>
+                    </Node>
+
+                    <Image assetId="0:56" x="0" y="42" name="TorsoImg" id="0:23"/>
+
+                    <Node x="-126" y="18" name="ArmLeftPivot" id="0:19">
+                        <Image assetId="0:54" originX="0.78" originY="0.14" x="0" y="0" name="ArmLeftImg" id="0:20"/>
+                    </Node>
+
+                    <Node x="122" y="28" name="ArmWavePivot" id="0:21">
+                        <Image assetId="0:55" originX="0.12" originY="0.74" x="0" y="0" name="ArmWaveImg" id="0:22"/>
+                    </Node>
+                </Node>
+
+                <Node x="0" y="176" name="FeetGroup" id="0:15">
+                    <Image assetId="0:52" x="-72" y="0" name="FootL" id="0:16"/>
+                    <Image assetId="0:53" x="72" y="0" name="FootR" id="0:17"/>
+                </Node>
+
+                <Node x="96" y="128" name="TailPivot" id="0:13">
+                    <Image assetId="0:51" originX="0.1" originY="0.72" x="0" y="0" name="TailImg" id="0:14"/>
+                </Node>
+
+                <Image assetId="0:50" x="115" y="-68" rotation="0.68" scaleX="1.15" scaleY="1.15" opacity="1" name="PencilBack" id="0:12"/>
+            </Node>
+        </Node>
+
+        <!-- State Machine: OyenController (exact frontend contract) -->
+        <StateMachine name="OyenController" id="0:100">
+            <StateMachineNumber value="50" name="lookX" id="0:101"/>
+            <StateMachineNumber value="50" name="lookY" id="0:102"/>
+            <StateMachineNumber value="0" name="mood" id="0:103"/>
+            <StateMachineTrigger name="wave" id="0:104"/>
+            <StateMachineTrigger name="tap" id="0:105"/>
+
+            <!-- Layer 1: Continuous Idle Breathing -->
+            <StateMachineLayer name="IdleBreath" id="0:110">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="420" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:111"/>
+                </EntryState>
+                <AnimationState x="200" y="0" animationId="0:200" id="0:111"/>
+            </StateMachineLayer>
+
+            <!-- Layer 2: Continuous Tail Wag -->
+            <StateMachineLayer name="Tail" id="0:120">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="420" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:121"/>
+                </EntryState>
+                <AnimationState x="200" y="0" animationId="0:201" id="0:121"/>
+            </StateMachineLayer>
+
+            <!-- Layer 3: Natural Eye Blinking -->
+            <StateMachineLayer name="Blink" id="0:130">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="420" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:131"/>
+                </EntryState>
+                <AnimationState x="200" y="0" animationId="0:202" id="0:131"/>
+            </StateMachineLayer>
+
+            <!-- Layer 4: Horizontal Pupil & Head Tracking (lookX: 0..100) -->
+            <StateMachineLayer name="LookX" id="0:140">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="420" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:141"/>
+                </EntryState>
+                <BlendState1DInput x="200" y="0" inputId="0:101" id="0:141">
+                    <BlendAnimation1D value="0" animationId="0:203"/>
+                    <BlendAnimation1D value="100" animationId="0:204"/>
+                </BlendState1DInput>
+            </StateMachineLayer>
+
+            <!-- Layer 5: Vertical Pupil Tracking (lookY: 0..100) -->
+            <StateMachineLayer name="LookY" id="0:150">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="420" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:151"/>
+                </EntryState>
+                <BlendState1DInput x="200" y="0" inputId="0:102" id="0:151">
+                    <BlendAnimation1D value="0" animationId="0:205"/>
+                    <BlendAnimation1D value="100" animationId="0:206"/>
+                </BlendState1DInput>
+            </StateMachineLayer>
+
+            <!-- Layer 6: Wave & Tap Jump Triggers -->
+            <StateMachineLayer name="Actions" id="0:160">
+                <AnyState x="200" y="-120">
+                    <StateTransition stateToId="0:162" duration="120">
+                        <TransitionTriggerCondition inputId="0:104"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:163" duration="80">
+                        <TransitionTriggerCondition inputId="0:105"/>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="520" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:161"/>
+                </EntryState>
+                <AnimationState x="160" y="40" animationId="0:207" id="0:161"/>
+                <AnimationState x="360" y="0" animationId="0:208" id="0:162">
+                    <StateTransition stateToId="0:161" duration="180" enableExitTime="true" exitTime="100" exitTimeIsPercetange="true"/>
+                </AnimationState>
+                <AnimationState x="360" y="100" animationId="0:209" id="0:163">
+                    <StateTransition stateToId="0:161" duration="160" enableExitTime="true" exitTime="100" exitTimeIsPercetange="true"/>
+                </AnimationState>
+            </StateMachineLayer>
+
+            <!-- Layer 7: 5 Reactive Moods (0=Hero, 1=Barbar, 2=TIU, 3=Begadang, 4=ASN) -->
+            <StateMachineLayer name="Moods" id="0:170">
+                <AnyState x="260" y="-140">
+                    <StateTransition stateToId="0:171" duration="180">
+                        <TransitionNumberCondition inputId="0:103" opValue="equal" value="0"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:172" duration="180">
+                        <TransitionNumberCondition inputId="0:103" opValue="equal" value="1"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:173" duration="180">
+                        <TransitionNumberCondition inputId="0:103" opValue="equal" value="2"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:174" duration="180">
+                        <TransitionNumberCondition inputId="0:103" opValue="equal" value="3"/>
+                    </StateTransition>
+                    <StateTransition stateToId="0:175" duration="180">
+                        <TransitionNumberCondition inputId="0:103" opValue="equal" value="4"/>
+                    </StateTransition>
+                </AnyState>
+                <ExitState x="560" y="-140"/>
+                <EntryState>
+                    <StateTransition stateToId="0:171"/>
+                </EntryState>
+                <AnimationState x="80" y="40" animationId="0:210" id="0:171"/>
+                <AnimationState x="220" y="40" animationId="0:211" id="0:172"/>
+                <AnimationState x="360" y="40" animationId="0:212" id="0:173"/>
+                <AnimationState x="500" y="40" animationId="0:213" id="0:174"/>
+                <AnimationState x="640" y="40" animationId="0:214" id="0:175"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- ==================== TIMELINES ==================== -->
+
+        <!-- 1. Idle Breathing (loop 150 frames @ 60fps = 2.5s) -->
+        <LinearAnimation duration="150" loopValue="loop" name="IdleBreathe" id="0:200">
+            <KeyedObject objectId="0:18">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-6" frame="75" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="150" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1.022" frame="75" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="1" frame="150" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:19">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.06" frame="75" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="150" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- 2. Tail Wag (loop 100 frames @ 60fps) -->
+        <LinearAnimation duration="100" loopValue="loop" name="TailWag" id="0:201">
+            <KeyedObject objectId="0:13">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.14" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.22" frame="50" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.14" frame="100" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- 3. Natural Blink (loop 210 frames = 3.5s) -->
+        <LinearAnimation duration="210" loopValue="loop" name="EyeBlink" id="0:202">
+            <KeyedObject objectId="0:26">
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="188" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.08" frame="193" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="199" interpolationType="hold"/>
+                    <KeyFrameDouble value="1" frame="210" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- 4. LookX Blend Extremes (lookX = 0 -> Left, 100 -> Right) -->
+        <LinearAnimation duration="1" name="LookLeft" id="0:203">
+            <KeyedObject objectId="0:26">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="-13" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:24">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.065" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation duration="1" name="LookRight" id="0:204">
+            <KeyedObject objectId="0:26">
+                <KeyedProperty propertyKey="13">
+                    <KeyFrameDouble value="13" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:24">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.065" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- 5. LookY Blend Extremes (lookY = 0 -> Up, 100 -> Down) -->
+        <LinearAnimation duration="1" name="LookUp" id="0:205">
+            <KeyedObject objectId="0:26">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="17" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation duration="1" name="LookDown" id="0:206">
+            <KeyedObject objectId="0:26">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="35" frame="0" interpolationType="hold"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- 6. Actions: Rest, WaveHi ("Hii!"), JumpPop (tap) -->
+        <LinearAnimation duration="60" loopValue="loop" name="ActionRest" id="0:207">
+            <KeyedObject objectId="0:21">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.22" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.14" frame="30" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.22" frame="60" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation duration="72" loopValue="oneShot" name="WaveHi" id="0:208">
+            <KeyedObject objectId="0:21">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0.18" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.45" frame="12" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.15" frame="24" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.45" frame="36" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.15" frame="48" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-0.35" frame="58" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0.2" frame="72" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <LinearAnimation duration="44" loopValue="oneShot" name="JumpPop" id="0:209">
+            <KeyedObject objectId="0:11">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="14" frame="7" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="-48" frame="20" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="8" frame="34" interpolationType="cubic">
+                        <CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/>
+                    </KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="44" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="16">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.09" frame="7" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.93" frame="20" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.05" frame="34" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="44" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17">
+                    <KeyFrameDouble value="1" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.91" frame="7" interpolationType="linear"/>
+                    <KeyFrameDouble value="1.08" frame="20" interpolationType="linear"/>
+                    <KeyFrameDouble value="0.95" frame="34" interpolationType="linear"/>
+                    <KeyFrameDouble value="1" frame="44" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- 7. Five Moods -->
+        <!-- Mood 0: Hero (Normal cheerful CPNS warrior) -->
+        <LinearAnimation duration="1" name="MoodHero" id="0:210">
+            <KeyedObject objectId="0:26"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:29"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:32"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:35"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:12"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+
+        <!-- Mood 1: Barbar (High-energy excited bounce + raised arms!) -->
+        <LinearAnimation duration="28" loopValue="loop" name="MoodBarbar" id="0:211">
+            <KeyedObject objectId="0:26"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:29"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:32"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:35"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:12"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:11">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-18" frame="14" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="28" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:21">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.38" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.12" frame="14" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.38" frame="28" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Mood 2: Kena Soal TIU (Spinning dizzy spiral eyes + swaying head!) -->
+        <LinearAnimation duration="72" loopValue="loop" name="MoodTIU" id="0:212">
+            <KeyedObject objectId="0:26"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:29"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:32"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:35"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:33">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="6.283185" frame="72" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:34">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="linear"/>
+                    <KeyFrameDouble value="-6.283185" frame="72" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:24">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.11" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.11" frame="36" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.11" frame="72" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Mood 3: Begadang SKD (Slow sleepy nod + relaxed curved eyes) -->
+        <LinearAnimation duration="180" loopValue="loop" name="MoodBegadang" id="0:213">
+            <KeyedObject objectId="0:26"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:29"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:32"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:35"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:24">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="-164" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-154" frame="90" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-164" frame="180" interpolationType="linear"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.09" frame="90" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="180" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+
+        <!-- Mood 4: Lolos ASN! (Proud Peci Garuda hat + happy eyes + celebratory bounce) -->
+        <LinearAnimation duration="54" loopValue="loop" name="MoodASN" id="0:214">
+            <KeyedObject objectId="0:26"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:29"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:32"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:35"><KeyedProperty propertyKey="18"><KeyFrameDouble value="1" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:12"><KeyedProperty propertyKey="18"><KeyFrameDouble value="0" frame="0" interpolationType="hold"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:11">
+                <KeyedProperty propertyKey="14">
+                    <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-14" frame="27" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="0" frame="54" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:21">
+                <KeyedProperty propertyKey="15">
+                    <KeyFrameDouble value="-0.32" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.05" frame="27" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble value="-0.32" frame="54" interpolationType="linear"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+</Rive>

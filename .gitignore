@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+*.tsbuildinfo
+
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Local SQLite database & backups (contains user PII & password hashes)
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Logs & OS files
+*.log
+.DS_Store
+rive-oyen/build/
