@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { createClient, type Client } from "@libsql/client";
@@ -20,22 +21,85 @@ function getDbFilePath(): string {
   return path.join(dataDir, "cpns.db");
 }
 
+export function getDbConfig(): { url: string; authToken?: string; isLocalFile: boolean } {
+  const rawUrl =
+    process.env.TURSO_DATABASE_URL?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    "";
+  const url = rawUrl || `file:${getDbFilePath()}`;
+  const authToken =
+    process.env.TURSO_AUTH_TOKEN?.trim() ||
+    process.env.DATABASE_AUTH_TOKEN?.trim() ||
+    undefined;
+  const isLocalFile = url.startsWith("file:");
+  return { url, authToken, isLocalFile };
+}
+
 export function getDb(): Client {
   if (!client) {
-    const url = process.env.DATABASE_URL || `file:${getDbFilePath()}`;
-    client = createClient({ url });
+    const { url, authToken } = getDbConfig();
+    client = createClient(authToken ? { url, authToken } : { url });
   }
   return client;
+}
+
+function getAllSeedQuestions(): Question[] {
+  return [
+    ...TWK_BANK,
+    ...TWK_EXTRA,
+    ...TIU_VERBAL_BANK,
+    ...TIU_VERBAL_EXTRA,
+    ...TKP_BANK,
+    ...TKP_EXTRA,
+  ];
+}
+
+function getSchemaSeedMarker(allSeed: Question[]): string {
+  const hash = crypto
+    .createHash("sha256")
+    .update(JSON.stringify(allSeed))
+    .digest("hex")
+    .slice(0, 12);
+  return `schema_seed_v1_${hash}`;
 }
 
 export async function ensureDbReady(): Promise<Client> {
   const db = getDb();
   if (!readyPromise) {
     readyPromise = (async () => {
+      const { isLocalFile } = getDbConfig();
+      const allSeed = getAllSeedQuestions();
+      const marker = getSchemaSeedMarker(allSeed);
+
+      // Fast path for serverless cold starts: 1-query check if schema + current seed are already applied
+      try {
+        const check = await db.execute({
+          sql: "SELECT name FROM migrations WHERE name = ? LIMIT 1",
+          args: [marker],
+        });
+        if (check.rows.length > 0) {
+          if (isLocalFile) {
+            await db.execute("PRAGMA foreign_keys = ON");
+          }
+          return;
+        }
+      } catch {
+        // migrations table does not exist yet -> run full initialization below
+      }
+
+      if (isLocalFile) {
+        await db.executeMultiple(`
+          PRAGMA journal_mode = WAL;
+          PRAGMA foreign_keys = ON;
+          PRAGMA busy_timeout = 5000;
+        `);
+      }
+
       await db.executeMultiple(`
-        PRAGMA journal_mode = WAL;
-        PRAGMA foreign_keys = ON;
-        PRAGMA busy_timeout = 5000;
+        CREATE TABLE IF NOT EXISTS migrations (
+          name TEXT PRIMARY KEY,
+          applied_at TEXT NOT NULL
+        );
 
         CREATE TABLE IF NOT EXISTS questions (
           id TEXT PRIMARY KEY,
@@ -89,22 +153,26 @@ export async function ensureDbReady(): Promise<Client> {
           ON sessions(user_id);
       `);
 
-      await seedQuestionsIfNeeded(db);
-    })();
+      await seedQuestionsIfNeeded(db, allSeed);
+
+      await db.execute({
+        sql: "INSERT OR REPLACE INTO migrations (name, applied_at) VALUES (?, ?)",
+        args: [marker, new Date().toISOString()],
+      });
+    })().catch((err) => {
+      // Allow retry on subsequent requests if transient connection error occurs
+      readyPromise = null;
+      throw err;
+    });
   }
   await readyPromise;
   return db;
 }
 
-export async function seedQuestionsIfNeeded(db: Client): Promise<number> {
-  const allSeed: Question[] = [
-    ...TWK_BANK,
-    ...TWK_EXTRA,
-    ...TIU_VERBAL_BANK,
-    ...TIU_VERBAL_EXTRA,
-    ...TKP_BANK,
-    ...TKP_EXTRA,
-  ];
+export async function seedQuestionsIfNeeded(
+  db: Client,
+  allSeed: Question[] = getAllSeedQuestions()
+): Promise<number> {
   const now = new Date().toISOString();
 
   const stmts = allSeed.map((q) => ({
