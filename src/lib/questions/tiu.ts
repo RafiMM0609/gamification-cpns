@@ -5,18 +5,9 @@ import type {
   Question,
 } from "./types";
 
-function randInt(min: number, max: number): number {
-  return min + Math.floor(Math.random() * (max - min + 1));
-}
-
-function shuffle<T>(items: T[]): T[] {
-  const arr = items.slice();
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
+import { extraSeries, extraAnalogies, extraMatrices } from "./figural-patterns";
+import { numeric, randInt, shuffle } from "./generator-utils";
+import { extraArithmetic, extraComparisons, extraSequences, extraStories } from "./numeric-patterns";
 
 /**
  * 1. Procedural TIU Numerik: 2-level arithmetic sequence (Deret Bertingkat)
@@ -213,30 +204,18 @@ export function generateKuantitatifQuestion(seedIdx = 0): Question {
   const pct = [20, 25, 40, 50][randInt(0, 3)];
   const xVal = (pct / 100) * (base * 2); // clean integer
 
-  let yExpr = "";
   let yVal = xVal;
   if (mode === 0) {
     const diff = randInt(2, 8);
     yVal = Math.max(2, xVal - diff);
-    yExpr = `${yVal + 4} − 4`;
   } else if (mode === 1) {
-    const diff = randInt(2, 8);
+    const diff = randInt(2, xVal + 5);
     yVal = xVal + diff;
-    yExpr = `${yVal - 5} + 5`;
-  } else {
-    // X = Y
-    yVal = xVal;
-    yExpr = `½ × ${yVal * 2}`;
   }
 
-  const correctKey = xVal > yVal ? "gt" : xVal < yVal ? "lt" : "eq";
-  const rawOptions = [
-    { key: "gt", text: "X > Y" },
-    { key: "lt", text: "X < Y" },
-    { key: "eq", text: "X = Y" },
-    { key: "2x", text: "2X = 3Y" },
-    { key: "nd", text: "Hubungan X dan Y tidak dapat ditentukan" },
-  ];
+  const yExpr = shuffle([`${yVal + 4} − 4`, `½ × ${yVal * 2}`, `√${yVal*yVal}`])[0];
+  const answers = ["X > 2Y", "Y < X ≤ 2Y", "X = Y", "X < Y ≤ 2X", "Y > 2X"];
+  const relation = answers[xVal > 2*yVal ? 0 : xVal > yVal ? 1 : xVal === yVal ? 2 : yVal <= 2*xVal ? 3 : 4];
 
   return {
     id: `tiu-num-kuant-${Date.now()}-${seedIdx}-${Math.random().toString(36).slice(2, 6)}`,
@@ -245,12 +224,12 @@ export function generateKuantitatifQuestion(seedIdx = 0): Question {
     sourceTag: "Generator Numerik",
     procedural: true,
     prompt: `Diketahui X = ${pct}% dari ${base * 2}, dan Y = ${yExpr}. Hubungan yang tepat antara X dan Y adalah...`,
-    options: rawOptions.map((o, i) => ({
+    options: shuffle(answers).map((text, i) => ({
       id: String.fromCharCode(97 + i),
-      text: o.text,
-      correct: o.key === correctKey,
+      text,
+      correct: text === relation,
     })),
-    explanation: `Hitung masing-masing: X = ${pct}% × ${base * 2} = ${xVal}, sedangkan Y = ${yVal}. Maka hubungan yang tepat adalah ${xVal > yVal ? "X > Y" : xVal < yVal ? "X < Y" : "X = Y"}.`,
+    explanation: `Hitung masing-masing: X = ${pct}% × ${base * 2} = ${xVal}, sedangkan Y = ${yVal}. Dengan 2X = ${2*xVal} dan 2Y = ${2*yVal}, diperoleh ${relation}.`,
   };
 }
 
@@ -343,7 +322,7 @@ export function generateRasioUmurQuestion(seedIdx = 0): Question {
   const [m, n] = ratios[randInt(0, ratios.length - 1)];
   const k = randInt(4, 9);
   const total = (m + n) * k;
-  const ans = n * k; // umur Budi
+  const ans = n * k; // umur Doni
 
   const cands = new Set<number>([ans]);
   for (const off of [-k, k, -2, 2, -4, 4, 6, -6]) {
@@ -368,19 +347,88 @@ export function generateRasioUmurQuestion(seedIdx = 0): Question {
   };
 }
 
-export function generateRandomNumerikQuestion(seedIdx = 0): Question {
-  const gens = [
-    generateDeretQuestion,
-    generateDeretLompatQuestion,
-    generateHitungCepatQuestion,
-    generatePersentaseQuestion,
-    generatePerbandinganQuestion,
-    generateKuantitatifQuestion,
-    generateBerhitungCepatQuestion,
-    generateAljabarKuadratQuestion,
-    generateRasioUmurQuestion,
-  ];
-  return gens[randInt(0, gens.length - 1)](seedIdx);
+function mixedSequence(): Question {
+  const factor = randInt(2, 3);
+  const add = randInt(1, 5);
+  const seq = [randInt(4, 10)];
+  for (let i = 0; i < 5; i++) seq.push(i % 2 ? seq[i] + add : seq[i] * factor);
+  return numeric("Deret Operasi Bergantian", "Lengkapi deret berikut.", seq[5],
+    `Operasi bergantian ×${factor} dan +${add}. Setelah penjumlahan, hitung ${seq[4]} × ${factor} = ${seq[5]}.`, seq.slice(0, 5));
+}
+
+function sumSequence(): Question {
+  const seq = [randInt(2, 6), randInt(7, 12)];
+  for (let i = 2; i <= 5; i++) seq.push(seq[i-1] + seq[i-2]);
+  return numeric("Deret Rekursif", "Lengkapi deret berikut.", seq[5],
+    `Sejak suku ketiga, jumlahkan dua suku sebelumnya. Jadi ${seq[3]} + ${seq[4]} = ${seq[5]}.`, seq.slice(0, 5));
+}
+
+function average(): Question {
+  const count = randInt(4, 9), mean = randInt(60, 78), rise = randInt(1, 2);
+  const answer = mean + (count + 1) * rise;
+  return numeric("Rata-rata Gabungan",
+    `Rata-rata nilai ${count} peserta adalah ${mean}. Setelah nilai satu peserta lagi dimasukkan, rata-ratanya menjadi ${mean + rise}. Berapa nilai peserta tambahan itu?`,
+    answer, `Kurangi jumlah nilai baru dengan jumlah lama. (${count+1} × ${mean+rise}) − (${count} × ${mean}) = ${answer}.`);
+}
+
+function jointWork(): Question {
+  const k = randInt(3, 9);
+  return numeric("Kerja Bersama",
+    `Untuk mendigitalkan satu koleksi, mesin A perlu ${3*k} jam dan mesin B perlu ${6*k} jam jika bekerja sendiri. Keduanya bekerja serentak dengan laju tetap pada bagian terpisah. Berapa jam hingga selesai?`,
+    2*k, `Dalam satu jam keduanya menyelesaikan 1/${3*k} + 1/${6*k} = 3/${6*k} koleksi. Waktu yang diperlukan ${6*k} ÷ 3 = ${2*k} jam.`);
+}
+
+function operations(): Question {
+  const a = randInt(6, 16), b = randInt(3, 9), c = randInt(2, 6);
+  return numeric("Operasi Campuran", `Hitung √${a*a} + ${b*c} ÷ ${c} × 3.`, a + b*3,
+    `Akar kuadratnya ${a}. Kerjakan pembagian dan perkalian dari kiri ke kanan, lalu jumlahkan. ${a} + ${b} × 3 = ${a+b*3}.`);
+}
+
+function compareThree(): Question {
+  const n = randInt(10, 35);
+  const [x,y,z] = shuffle([n, n+1, n+randInt(2, 5)]);
+  const labels = ["X","Y","Z"].sort((a,b) => [x,y,z]["XYZ".indexOf(a)] - [x,y,z]["XYZ".indexOf(b)]);
+  const answer = labels.join(" < ");
+  const wrong = shuffle(["XYZ","XZY","YXZ","YZX","ZXY","ZYX"].map(s => s.split("").join(" < ")).filter(s => s !== answer));
+  return {
+    id: `tiu-num-three-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    category: "TIU", sourceTag: "Latihan numerik", procedural: true,
+    subtopic: "Perbandingan Tiga Besaran",
+    prompt: `X = 25% dari ${4*x}, Y = ⅔ × ${(3*y/2).toLocaleString("id-ID")}, dan Z = √${z*z}. Urutan yang benar adalah …`,
+    explanation: `X = ${x}, Y = ${y}, Z = ${z}. Dari kecil ke besar diperoleh ${answer}.`,
+    options: shuffle([answer, ...wrong.slice(0,4)]).map((text,i) => ({id:"abcde"[i], text, correct:text === answer})),
+  };
+}
+
+type Generator = (index: number) => Question;
+
+// One different template per slot. First round covers distinct competencies.
+function sample(groups: Generator[][], count: number): Question[] {
+  const pools = groups.map(group => shuffle(group));
+  const result: Question[] = [];
+  while (result.length < count) {
+    const available = pools.filter(pool => pool.length);
+    if (!available.length) throw new RangeError("Jumlah soal melebihi variasi yang tersedia");
+    for (const pool of shuffle(available)) {
+      result.push(pool.pop()!(result.length));
+      if (result.length === count) break;
+    }
+  }
+  return result;
+}
+
+export function numericSet(count: number): Question[] {
+  return sample([
+    [generateDeretQuestion, generateDeretLompatQuestion, mixedSequence, sumSequence, ...extraSequences],
+    [generateBerhitungCepatQuestion, generateAljabarKuadratQuestion, operations, ...extraArithmetic],
+    [generateKuantitatifQuestion, compareThree, ...extraComparisons],
+    [generateHitungCepatQuestion, generatePersentaseQuestion, generatePerbandinganQuestion,
+      generateRasioUmurQuestion, average, jointWork, ...extraStories],
+  ], count);
+}
+
+export function generateRandomNumerikQuestion(_seedIdx = 0): Question {
+  return numericSet(1)[0];
 }
 
 /**
@@ -427,6 +475,7 @@ export function generateFiguralSeriesQuestion(seedIdx = 0): Question {
     sourceTag: "Generator Figural SVG",
     procedural: true,
     prompt: "Pilih gambar yang tepat untuk melanjutkan pola serial berikut:",
+    pattern: "orbit",
     figuralPrompt: { kind: "series", steps },
     options: shuffle(rawOptions).map((opt, i) => ({
       id: String.fromCharCode(97 + i),
@@ -468,6 +517,7 @@ export function generateFiguralAnalogyQuestion(seedIdx = 0): Question {
     sourceTag: "Generator Figural SVG",
     procedural: true,
     prompt: "Tentukan gambar yang memiliki hubungan logis yang sama dengan pasangan pertama:",
+    pattern: "sides",
     figuralPrompt: { kind: "analogy", a, b, c },
     options: shuffle(rawOptions).map((opt, i) => ({
       id: String.fromCharCode(97 + i),
@@ -475,40 +525,6 @@ export function generateFiguralAnalogyQuestion(seedIdx = 0): Question {
       correct: opt.correct,
     })),
     explanation: `Hubungan A → B adalah: (1) Jumlah sisi bangun bertambah +1 (${s1} → ${s1 + 1}, maka ${s2} → ${s2 + 1}); (2) Warna isian dibalik (${fillStart === "empty" ? "kosong → terisi" : "terisi → kosong"}); (3) Titik sudut bergeser 1 langkah searah jarum jam.`,
-  };
-}
-
-/**
- * 6C. Procedural TIU Figural: Odd-One-Out (4 Rotations vs 1 Mirror Flip!)
- */
-export function generateFiguralOddOneOutQuestion(seedIdx = 0): Question {
-  const shape: FiguralShape = Math.random() > 0.5 ? "flag" : "lshape";
-  const fill: FiguralFill = Math.random() > 0.5 ? "solid" : "striped";
-  const oddAngle = [0, 90, 180, 270][randInt(0, 3)];
-
-  const rawOptions = [
-    { figural: { shape, angle: 0, fill, flipX: false } as FiguralSpec, correct: false },
-    { figural: { shape, angle: 90, fill, flipX: false } as FiguralSpec, correct: false },
-    { figural: { shape, angle: 180, fill, flipX: false } as FiguralSpec, correct: false },
-    { figural: { shape, angle: 270, fill, flipX: false } as FiguralSpec, correct: false },
-    { figural: { shape, angle: oddAngle, fill, flipX: true } as FiguralSpec, correct: true },
-  ];
-
-  return {
-    id: `tiu-fig-odd-${Date.now()}-${seedIdx}-${Math.random().toString(36).slice(2, 6)}`,
-    category: "TIU",
-    subtopic: "Ketidaksamaan Figural",
-    sourceTag: "Generator Figural SVG",
-    procedural: true,
-    prompt: "Empat gambar di bawah ini adalah hasil rotasi dari objek yang sama. Pilih 1 gambar yang BERBEDA!",
-    figuralPrompt: { kind: "odd-one-out" },
-    options: shuffle(rawOptions).map((opt, i) => ({
-      id: String.fromCharCode(97 + i),
-      figural: opt.figural,
-      correct: opt.correct,
-    })),
-    explanation:
-      "Empat gambar lainnya merupakan hasil rotasi murni (0°, 90°, 180°, 270°) dari bentuk asimetris yang sama, sedangkan satu gambar yang berbeda merupakan hasil pencerminan (mirror flip) yang tidak bisa dihasilkan hanya dengan memutar.",
   };
 }
 
@@ -569,6 +585,7 @@ export function generateFiguralMatrixQuestion(seedIdx = 0): Question {
     sourceTag: "Generator Figural SVG",
     procedural: true,
     prompt: "Lengkapi sel kosong (?) pada matriks 3×3 berdasarkan pola baris dan kolom:",
+    pattern: "latin",
     figuralPrompt: { kind: "matrix", cells },
     options: shuffle(rawOptions).map((opt, i) => ({
       id: String.fromCharCode(97 + i),
@@ -576,50 +593,6 @@ export function generateFiguralMatrixQuestion(seedIdx = 0): Question {
       correct: opt.correct,
     })),
     explanation: `Setiap baris dan setiap kolom selalu memuat tepat 1 lingkaran, 1 segitiga, dan 1 persegi, serta tepat 1 isian kosong, 1 arsir, dan 1 terisi penuh. Maka sel pojok kanan bawah yang hilang adalah ${shapeLabel[target.shape]} (${fillLabel[target.fill ?? "empty"]}).`,
-  };
-}
-
-/**
- * 6E. Procedural TIU Figural: Mirror Reflection (Pencerminan Langsung)
- */
-export function generateFiguralMirrorQuestion(seedIdx = 0): Question {
-  const shape: FiguralShape = Math.random() > 0.5 ? "flag" : "lshape";
-  const fill: FiguralFill = Math.random() > 0.5 ? "solid" : "striped";
-  const axis: "vertical" | "horizontal" = Math.random() > 0.5 ? "vertical" : "horizontal";
-
-  const source: FiguralSpec = { shape, angle: 0, fill, flipX: false, flipY: false };
-  const target: FiguralSpec =
-    axis === "vertical"
-      ? { shape, angle: 0, fill, flipX: true, flipY: false }
-      : { shape, angle: 0, fill, flipX: false, flipY: true };
-
-  const wrongAxis: FiguralSpec =
-    axis === "vertical"
-      ? { shape, angle: 0, fill, flipX: false, flipY: true }
-      : { shape, angle: 0, fill, flipX: true, flipY: false };
-
-  const rawOptions = [
-    { figural: target, correct: true },
-    { figural: wrongAxis, correct: false },
-    { figural: { shape, angle: 90, fill }, correct: false },
-    { figural: { shape, angle: 180, fill }, correct: false },
-    { figural: { shape, angle: 270, fill }, correct: false },
-  ];
-
-  return {
-    id: `tiu-fig-mir-${Date.now()}-${seedIdx}-${Math.random().toString(36).slice(2, 6)}`,
-    category: "TIU",
-    subtopic: "Pencerminan",
-    sourceTag: "Generator Figural SVG",
-    procedural: true,
-    prompt: `Pilih hasil pencerminan ${axis === "vertical" ? "vertikal (kiri ↔ kanan)" : "horizontal (atas ↔ bawah)"} yang tepat:`,
-    figuralPrompt: { kind: "mirror", source, axis },
-    options: shuffle(rawOptions).map((opt, i) => ({
-      id: String.fromCharCode(97 + i),
-      figural: opt.figural,
-      correct: opt.correct,
-    })),
-    explanation: `Pencerminan ${axis === "vertical" ? "terhadap garis vertikal membalik orientasi kiri ↔ kanan (bagian yang dekat cermin tetap dekat cermin)" : "terhadap garis horizontal membalik orientasi atas ↔ bawah"}. Hati-hati terhadap opsi pengecoh yang hanya berupa rotasi 180°!`,
   };
 }
 
@@ -660,6 +633,7 @@ export function generateFiguralMatrix2x2Question(seedIdx = 0): Question {
     sourceTag: "Generator Figural SVG",
     procedural: true,
     prompt: "Lengkapi sel kosong (?) pada matriks 2×2 berikut:",
+    pattern: "turn-fill",
     figuralPrompt: { kind: "matrix", cells, cols: 2 },
     options: shuffle(rawOptions).map((opt, i) => ({
       id: String.fromCharCode(97 + i),
@@ -670,37 +644,110 @@ export function generateFiguralMatrix2x2Question(seedIdx = 0): Question {
   };
 }
 
-/**
- * Unified Figural Generator — cycles cleanly across all 6 CPNS Figural types!
- */
-export function generateFiguralQuestion(seedIdx = 0): Question {
-  const gens = [
-    generateFiguralAnalogyQuestion,
-    generateFiguralMatrix2x2Question,
-    generateFiguralMatrixQuestion,
-    generateFiguralMirrorQuestion,
-    generateFiguralSeriesQuestion,
-    generateFiguralOddOneOutQuestion,
-  ];
-  const pick =
-    seedIdx >= 0 ? seedIdx % gens.length : randInt(0, gens.length - 1);
-  return gens[pick](seedIdx);
+function visual(pattern: string, prompt: NonNullable<Question["figuralPrompt"]>, target: FiguralSpec,
+  changes: Partial<FiguralSpec>[], explanation: string): Question {
+  const [subtopic, instruction] = prompt.kind === "series"
+    ? ["Serial Figural", "Gambar mana yang melanjutkan deret?"]
+    : prompt.kind === "analogy"
+      ? ["Analogi Figural", "Terapkan perubahan pasangan pertama pada gambar ketiga."]
+      : [prompt.kind === "matrix" && prompt.cols === 2 ? "Matriks 2×2" : "Matriks 3×3",
+        "Lengkapi sel kosong berdasarkan pola baris dan kolom."];
+  return {
+    id: `tiu-fig-var-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    category: "TIU", sourceTag: "Latihan figural", procedural: true,
+    pattern, subtopic, prompt: instruction, figuralPrompt: prompt, explanation,
+    options: shuffle([target, ...changes.map(change => ({...target, ...change}))])
+      .map((figural, i) => ({id:"abcde"[i], figural, correct:figural === target})),
+  };
 }
 
-/**
- * Official KepmenPAN-RB 674/2026 Figural Generator for CAT Tryout:
- * Serial, Analogi Gambar, and Penalaran Matriks (2x2 & 3x3).
- */
-export function generateFigural2026Question(seedIdx = -1): Question {
-  const gens = [
-    generateFiguralSeriesQuestion,
-    generateFiguralAnalogyQuestion,
-    generateFiguralMatrix2x2Question,
-    generateFiguralMatrixQuestion,
+function countSeries(): Question {
+  const shape = shuffle<FiguralShape>(["flag", "lshape", "triangle"])[0];
+  const up = Math.random() < 0.5;
+  const start = randInt(0,3)*90;
+  const at = (i: number): FiguralSpec => ({
+    shape, angle: (start + 180*i) % 360, dots: up ? i+1 : 4-i,
+  });
+  const target = at(3);
+  return visual("count-turn", {kind:"series", steps:[at(0),at(1),at(2)]}, target,
+    [{angle:start}, {dots:at(2).dots}, {dots:at(1).dots}, {angle:start, dots:at(2).dots}],
+    `Bentuk berputar setengah putaran tiap langkah. Jumlah titik ${up ? "bertambah" : "berkurang"} satu, sehingga gambar berikutnya searah gambar kedua dengan ${target.dots} titik.`);
+}
+
+function polygonSeries(): Question {
+  const up = Math.random() < 0.5;
+  const fills = shuffle<FiguralFill>(["empty","solid","striped"]);
+  const at = (i:number): FiguralSpec => ({
+    shape:"polygon", angle:0, sides:up ? i+3 : 6-i, fill:fills[i%2],
+  });
+  return visual("polygon", {kind:"series", steps:[at(0),at(1),at(2)]}, at(3),
+    [{fill:fills[0]}, {sides:at(2).sides}, {sides:at(1).sides}, {fill:fills[2]}],
+    `Jumlah sisi ${up ? "naik" : "turun"} satu setiap langkah hingga ${at(3).sides}. Isian berselang-seling sehingga sama dengan gambar kedua.`);
+}
+
+function mirrorAnalogy(): Question {
+  const flipX = Math.random() < 0.5;
+  const reflection = {flipX, flipY:!flipX};
+  const [first,second] = shuffle<FiguralShape>(["flag","lshape"]);
+  const fill = shuffle<FiguralFill>(["empty","solid","striped"])[0];
+  const a = {shape:first,angle:0,fill};
+  const c = {shape:second,angle:0,fill};
+  return visual("mirror", {kind:"analogy",a,b:{...a,...reflection},c}, {...c,...reflection},
+    [{flipX:!flipX,flipY:flipX}, ...[90,180,270].map(angle => ({angle,flipX:false,flipY:false}))],
+    `Pasangan pertama dicerminkan terhadap garis ${flipX ? "vertikal sehingga kiri dan kanan bertukar" : "horizontal sehingga atas dan bawah bertukar"}. Cerminkan gambar ketiga dengan cara yang sama. Ikuti tanda oranye pada bentuk.`);
+}
+
+function turnAnalogy(): Question {
+  const angle = randInt(0,3)*90;
+  const turn = Math.random() < 0.5 ? 90 : 270;
+  const dots = randInt(1,2);
+  const a: FiguralSpec = {shape:"flag",angle,dots};
+  const c: FiguralSpec = {shape:"lshape",angle:(angle+90)%360,dots:dots+1};
+  const change = (s:FiguralSpec) => ({...s,angle:(s.angle+turn)%360,dots:s.dots!+1});
+  return visual("turn-dots", {kind:"analogy",a,b:change(a),c}, change(c),
+    [{dots:c.dots},{angle:c.angle},{angle:(c.angle+360-turn)%360},{dots}],
+    `Bentuk berputar 90° ${turn === 90 ? "searah" : "berlawanan arah"} jarum jam. Tambahkan satu titik di bawah bentuk sehingga menjadi ${dots+2} titik.`);
+}
+
+function countMatrix(): Question {
+  const x = randInt(1,2), y = randInt(1,2);
+  const [a,b] = x+y === 3 ? [x,x] : [1,2];
+  const shapes = shuffle<FiguralShape>(["circle","square","triangle"]);
+  // Each row has an addition rule. All counters stay within the four SVG slots.
+  const p = randInt(1,2), q = randInt(1,2);
+  const cells = [[x,y,x+y],[a,b,a+b],[p,q,p+q]].flatMap((row,r) =>
+    row.map(dots => ({shape:shapes[r],angle:0,dots})));
+  const target = cells.pop()!;
+  const wrong = [1,2,3,4].filter(n => n !== target.dots);
+  return visual("sum", {kind:"matrix",cols:3,cells}, target,
+    [{dots:wrong[0]}, {dots:wrong[1]}, {shape:shapes[0]}, {shape:shapes[1]}],
+    `Bentuk tetap dalam satu baris. Titik pada sel kanan adalah jumlah titik dua sel di sebelah kirinya. Baris terakhir memberi ${p} + ${q} = ${p+q} titik.`);
+}
+
+function crossMatrix(): Question {
+  const [first,second] = shuffle<FiguralShape>(["triangle","square","circle","diamond"]);
+  const [left,right] = shuffle<FiguralFill>(["solid","striped","empty"]);
+  const dots = randInt(1,3);
+  const cells = [
+    {shape:first,angle:0,fill:left,dots},
+    {shape:first,angle:0,fill:right,dots:dots+1},
+    {shape:second,angle:0,fill:left,dots},
   ];
-  const pick =
-    seedIdx >= 0 ? seedIdx % gens.length : randInt(0, gens.length - 1);
-  return gens[pick](seedIdx);
+  return visual("cross", {kind:"matrix",cols:2,cells}, {...cells[1],shape:second},
+    [{dots},{fill:left},{shape:first},{fill:left,dots}],
+    `Bentuk tetap sepanjang baris. Isian mengikuti kolom dan jumlah titik bertambah satu ke kanan. Gunakan bentuk kiri bawah dengan isian dan ${dots+1} titik seperti kanan atas.`);
+}
+
+export function figuralSet(count: number): Question[] {
+  return sample([
+    [generateFiguralSeriesQuestion, countSeries, polygonSeries, ...extraSeries],
+    [generateFiguralAnalogyQuestion, mirrorAnalogy, turnAnalogy, ...extraAnalogies],
+    [generateFiguralMatrixQuestion, generateFiguralMatrix2x2Question, countMatrix, crossMatrix, ...extraMatrices],
+  ], count);
+}
+
+export function generateFiguralQuestion(_seedIdx = -1): Question {
+  return figuralSet(1)[0];
 }
 
 /**
@@ -796,7 +843,7 @@ export const TIU_VERBAL_BANK: Question[] = [
     subtopic: "Silogisme",
     sourceTag: "Logika Deduktif",
     prompt:
-      "Tidak ada pegawai yang terlambat diperbolehkan menandatangani daftar hadir tepat waktu. Raka menandatangani daftar hadir tepat waktu. Kesimpulannya adalah...",
+      "Tidak ada pegawai yang terlambat diperbolehkan menandatangani daftar hadir tepat waktu. Raka adalah pegawai yang diperbolehkan menandatangani daftar hadir tepat waktu. Kesimpulannya adalah...",
     options: [
       { id: "a", text: "Raka adalah pegawai yang tidak terlambat.", correct: true },
       { id: "b", text: "Raka datang paling awal di kantor.", correct: false },
@@ -805,7 +852,7 @@ export const TIU_VERBAL_BANK: Question[] = [
       { id: "e", text: "Tidak dapat ditarik kesimpulan.", correct: false },
     ],
     explanation:
-      "Karena tidak ada pegawai terlambat yang boleh menandatangani tepat waktu, dan Raka menandatangani tepat waktu, maka Raka pasti tidak terlambat.",
+      "Karena tidak ada pegawai terlambat yang boleh menandatangani tepat waktu, dan Raka diizinkan menandatangani tepat waktu, maka Raka pasti tidak terlambat.",
   },
   {
     id: "tiu-verb-07",
@@ -829,7 +876,7 @@ export const TIU_VERBAL_BANK: Question[] = [
     subtopic: "Logika Analitis",
     sourceTag: "Penjadwalan",
     prompt:
-      "Rapat tim dijadwalkan pada hari Senin sampai Jumat. Rapat A dilaksanakan tepat sebelum rapat B. Rapat C dilaksanakan pada hari Kamis. Jika rapat D dilaksanakan tepat setelah rapat C dan rapat E di hari Senin, pada hari apakah rapat B dilaksanakan?",
+      "Lima rapat A sampai E dijadwalkan masing-masing sekali, satu rapat per hari dari Senin sampai Jumat. Rapat A dilaksanakan tepat sebelum rapat B. Rapat C dilaksanakan pada hari Kamis. Jika rapat D dilaksanakan tepat setelah rapat C dan rapat E di hari Senin, pada hari apakah rapat B dilaksanakan?",
     options: [
       { id: "a", text: "Senin", correct: false },
       { id: "b", text: "Selasa", correct: false },
@@ -841,3 +888,24 @@ export const TIU_VERBAL_BANK: Question[] = [
       "Senin = E, Kamis = C, Jumat = D (tepat setelah C). Tersisa Selasa & Rabu untuk A tepat sebelum B → Selasa = A, Rabu = B.",
   },
 ];
+
+export const verbalTopics = ["Silogisme", "Penalaran Induktif", "Logika Analitis"];
+
+export function verbalSet(bank: Question[], count: number, excludeIds: string[] = []): Question[] {
+  const seen = new Map(excludeIds.map((id,i) => [id,i+1]));
+  const groups = verbalTopics.map(topic =>
+    shuffle(bank.filter(q => q.subtopic === topic))
+      .sort((a,b) => (seen.get(b.id) ?? 0) - (seen.get(a.id) ?? 0))
+  );
+  const picked: Question[] = [];
+  while (picked.length < count) {
+    const available = shuffle(groups.filter(group => group.length));
+    if (!available.length) break;
+    for (const group of available) {
+      const q = group.pop()!;
+      picked.push({...q, options:shuffle(q.options)});
+      if (picked.length === count) break;
+    }
+  }
+  return picked;
+}

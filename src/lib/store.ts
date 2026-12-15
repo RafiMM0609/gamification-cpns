@@ -1,3 +1,4 @@
+import { HISTORY_LIMIT } from "./questions/history";
 import { scheduleProgressSync } from "./auth-client";
 import type { Category } from "./questions/types";
 
@@ -798,7 +799,7 @@ export function recordSeenQuestions(
   );
   if (staticIds.length === 0) return prev;
   const filtered = prev.seenIds.filter((id) => !staticIds.includes(id));
-  const merged = [...filtered, ...staticIds].slice(-250);
+  const merged = [...filtered, ...staticIds].slice(-HISTORY_LIMIT);
   const next: UserProgress = {
     ...prev,
     seenIds: merged,

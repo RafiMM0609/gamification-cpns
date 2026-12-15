@@ -1,5 +1,6 @@
 "use client";
 
+import { encodeHistory } from "@/lib/questions/history";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -126,7 +127,7 @@ export default function SprintPage() {
     try {
       const qsParams = new URLSearchParams({ mode: "sprint" });
       if (progress.seenIds.length > 0) {
-        qsParams.set("excludeIds", progress.seenIds.join(","));
+        qsParams.set("seen", encodeHistory(progress.seenIds));
       }
       const res = await fetch(`/api/questions?${qsParams.toString()}`, {
         cache: "no-store",
@@ -149,13 +150,9 @@ export default function SprintPage() {
       // Fallback below
     }
 
-    const fallback = [
-      ...getDrillQuestions("campuran"),
-      ...getDrillQuestions("twk"),
-      ...getDrillQuestions("tiu-numerik"),
-      ...getDrillQuestions("tkp"),
-    ];
+    const fallback = getDrillQuestions("sprint", [], progress.seenIds);
     setQuestions(fallback);
+    setProgress(recordSeenQuestions(progress, fallback.map(q => q.id)));
     setPhase("active");
     setLoading(false);
   };
@@ -555,6 +552,8 @@ export default function SprintPage() {
                   if (isOptimalOpt) {
                     stateClass =
                       "border-[var(--accent-green)] bg-[oklch(62%_0.2_148/0.14)] shadow-[0_3px_0_var(--accent-green-dark)]";
+                  } else if (isSelected && current.category === "TKP" && opt.score === 4) {
+                    stateClass = "border-[var(--accent-blue)] bg-[var(--surface-warm)]";
                   } else if (isSelected) {
                     stateClass =
                       "border-[var(--accent-red)] bg-[oklch(58%_0.22_25/0.14)] shadow-[0_3px_0_var(--accent-red-dark)]";

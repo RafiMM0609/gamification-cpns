@@ -1,18 +1,9 @@
+import { HISTORY_LIMIT } from "@/lib/questions/history";
 import crypto from "node:crypto";
 import { ensureDbReady } from "./db";
 import {
-  generateAljabarKuadratQuestion,
-  generateBerhitungCepatQuestion,
-  generateDeretLompatQuestion,
-  generateDeretQuestion,
-  generateFigural2026Question,
-  generateFiguralQuestion,
-  generateHitungCepatQuestion,
-  generateKuantitatifQuestion,
-  generatePerbandinganQuestion,
-  generatePersentaseQuestion,
-  generateRandomNumerikQuestion,
-  generateRasioUmurQuestion,
+  figuralSet, numericSet, verbalTopics,
+  generateFiguralQuestion, generateRandomNumerikQuestion,
 } from "@/lib/questions/tiu";
 import type {
   Category,
@@ -49,55 +40,22 @@ export async function queryByCategory(
   excludeIds: string[] = []
 ): Promise<Question[]> {
   const db = await ensureDbReady();
-  const cleanExclude = excludeIds.filter(Boolean).slice(0, 300);
+  const cleanExclude = [...new Set(excludeIds.filter(Boolean).slice(-HISTORY_LIMIT))];
 
-  let pickedRows: Record<string, unknown>[] = [];
-
-  if (cleanExclude.length > 0) {
-    const placeholders = cleanExclude.map(() => "?").join(",");
-    const res = await db.execute({
-      sql: `SELECT id, category, subtopic, source_tag, prompt, options_json, explanation
-            FROM questions
-            WHERE category = ? AND active = 1 AND id NOT IN (${placeholders})
-            ORDER BY RANDOM()
-            LIMIT ?`,
-      args: [category, ...cleanExclude, limit],
-    });
-    pickedRows = res.rows as unknown as Record<string, unknown>[];
-  }
-
-  // If unseen pool is exhausted (or no excludeIds), fill remaining slots without duplicates
-  if (pickedRows.length < limit) {
-    const remaining = limit - pickedRows.length;
-    const alreadyPicked = pickedRows.map((r) => String(r.id));
-    if (alreadyPicked.length > 0) {
-      const ph = alreadyPicked.map(() => "?").join(",");
-      const topUp = await db.execute({
-        sql: `SELECT id, category, subtopic, source_tag, prompt, options_json, explanation
-              FROM questions
-              WHERE category = ? AND active = 1 AND id NOT IN (${ph})
-              ORDER BY RANDOM()
-              LIMIT ?`,
-        args: [category, ...alreadyPicked, remaining],
-      });
-      pickedRows = [
-        ...pickedRows,
-        ...(topUp.rows as unknown as Record<string, unknown>[]),
-      ];
-    } else {
-      const fresh = await db.execute({
-        sql: `SELECT id, category, subtopic, source_tag, prompt, options_json, explanation
-              FROM questions
-              WHERE category = ? AND active = 1
-              ORDER BY RANDOM()
-              LIMIT ?`,
-        args: [category, remaining],
-      });
-      pickedRows = fresh.rows as unknown as Record<string, unknown>[];
-    }
-  }
-
-  return pickedRows.map((r) => rowToQuestion(r));
+  // Sample one question per topic before repeating a topic, preferring unseen IDs.
+  const priority = cleanExclude.length
+    ? `CASE id ${cleanExclude.map((_,i) => `WHEN ? THEN ${i+1}`).join(" ")} ELSE 0 END,`
+    : "";
+  const topics = category === "TIU" ? verbalTopics : [];
+  const filter = topics.length ? `AND subtopic IN (${topics.map(() => "?").join(",")})` : "";
+  const rows = await db.execute({
+    sql: `SELECT id, category, subtopic, source_tag, prompt, options_json, explanation
+          FROM questions WHERE category = ? AND active = 1 ${filter}
+          ORDER BY ROW_NUMBER() OVER (PARTITION BY subtopic ORDER BY ${priority} RANDOM()),
+                   RANDOM() LIMIT ?`,
+    args: [category, ...topics, ...cleanExclude, limit],
+  });
+  return rows.rows.map(rowToQuestion);
 }
 
 export async function queryByIds(ids: string[]): Promise<Question[]> {
@@ -121,33 +79,10 @@ export async function getDrillQuestionsFromDb(
   switch (mode) {
     case "twk":
       return queryByCategory("TWK", 5, excludeIds);
-    case "tiu-numerik": {
-      const pool = [
-        generateDeretQuestion,
-        generateDeretLompatQuestion,
-        generateKuantitatifQuestion,
-        generateBerhitungCepatQuestion,
-        generateAljabarKuadratQuestion,
-        generatePersentaseQuestion,
-        generatePerbandinganQuestion,
-        generateRasioUmurQuestion,
-        generateHitungCepatQuestion,
-      ];
-      // Shuffle pool and pick 5 distinct Numerik types per drill!
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-      return pool.slice(0, 5).map((gen, idx) => gen(idx + 1));
-    }
-    case "tiu-figural": {
-      const indices = [0, 1, 2, 3, 4, 5];
-      for (let i = indices.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [indices[i], indices[j]] = [indices[j], indices[i]];
-      }
-      return indices.slice(0, 5).map((i) => generateFiguralQuestion(i));
-    }
+    case "tiu-numerik":
+      return numericSet(5);
+    case "tiu-figural":
+      return figuralSet(5);
     case "tiu-verbal":
       return queryByCategory("TIU", 5, excludeIds);
     case "tkp":
@@ -162,23 +97,12 @@ export async function getDrillQuestionsFromDb(
         queryByCategory("TIU", 6, excludeIds),
         queryByCategory("TKP", 4, excludeIds),
       ]);
-      const figIndices = [0, 1, 2, 3, 4, 5];
-      for (let i = figIndices.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [figIndices[i], figIndices[j]] = [figIndices[j], figIndices[i]];
-      }
       const mixed: Question[] = [
         ...twk,
         ...verbal,
         ...tkp,
-        generateDeretQuestion(1),
-        generateBerhitungCepatQuestion(2),
-        generatePersentaseQuestion(3),
-        generatePerbandinganQuestion(4),
-        generateRandomNumerikQuestion(5),
-        generateFiguralQuestion(figIndices[0]),
-        generateFiguralQuestion(figIndices[1]),
-        generateFiguralQuestion(figIndices[2]),
+        ...numericSet(5),
+        ...figuralSet(3),
       ];
       for (let i = mixed.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -204,70 +128,6 @@ export async function getDrillQuestionsFromDb(
   }
 }
 
-export async function queryBySubtopics(
-  category: Category,
-  subtopics: string[],
-  limit: number,
-  excludeIds: string[] = []
-): Promise<Question[]> {
-  if (subtopics.length === 0) return queryByCategory(category, limit, excludeIds);
-  const db = await ensureDbReady();
-  const cleanExclude = excludeIds.filter(Boolean).slice(0, 300);
-  const subPh = subtopics.map(() => "?").join(",");
-
-  let pickedRows: Record<string, unknown>[] = [];
-
-  if (cleanExclude.length > 0) {
-    const exPh = cleanExclude.map(() => "?").join(",");
-    const res = await db.execute({
-      sql: `SELECT id, category, subtopic, source_tag, prompt, options_json, explanation
-            FROM questions
-            WHERE category = ? AND active = 1
-              AND subtopic IN (${subPh})
-              AND id NOT IN (${exPh})
-            ORDER BY RANDOM()
-            LIMIT ?`,
-      args: [category, ...subtopics, ...cleanExclude, limit],
-    });
-    pickedRows = res.rows as unknown as Record<string, unknown>[];
-  }
-
-  if (pickedRows.length < limit) {
-    const remaining = limit - pickedRows.length;
-    const alreadyPicked = pickedRows.map((r) => String(r.id));
-    if (alreadyPicked.length > 0) {
-      const ph = alreadyPicked.map(() => "?").join(",");
-      const topUp = await db.execute({
-        sql: `SELECT id, category, subtopic, source_tag, prompt, options_json, explanation
-              FROM questions
-              WHERE category = ? AND active = 1
-                AND subtopic IN (${subPh})
-                AND id NOT IN (${ph})
-              ORDER BY RANDOM()
-              LIMIT ?`,
-        args: [category, ...subtopics, ...alreadyPicked, remaining],
-      });
-      pickedRows = [
-        ...pickedRows,
-        ...(topUp.rows as unknown as Record<string, unknown>[]),
-      ];
-    } else {
-      const fresh = await db.execute({
-        sql: `SELECT id, category, subtopic, source_tag, prompt, options_json, explanation
-              FROM questions
-              WHERE category = ? AND active = 1
-                AND subtopic IN (${subPh})
-              ORDER BY RANDOM()
-              LIMIT ?`,
-        args: [category, ...subtopics, remaining],
-      });
-      pickedRows = fresh.rows as unknown as Record<string, unknown>[];
-    }
-  }
-
-  return pickedRows.map((r) => rowToQuestion(r));
-}
-
 export async function generateMiniTryoutFromDb(
   excludeIds: string[] = []
 ): Promise<Question[]> {
@@ -275,37 +135,11 @@ export async function generateMiniTryoutFromDb(
   // 110 soal (30 TWK, 35 TIU, 45 TKP) -> 22 soal (6 TWK, 7 TIU, 9 TKP), 20 menit.
   const [twk, verbal2026, tkp] = await Promise.all([
     queryByCategory("TWK", 6, excludeIds),
-    queryBySubtopics(
-      "TIU",
-      ["Penalaran Induktif", "Silogisme", "Logika Analitis"],
-      2,
-      excludeIds
-    ),
+    queryByCategory("TIU", 2, excludeIds),
     queryByCategory("TKP", 9, excludeIds),
   ]);
 
-  const numerikPool = [
-    generateBerhitungCepatQuestion,
-    generateAljabarKuadratQuestion,
-    generateRasioUmurQuestion,
-    generatePersentaseQuestion,
-    generatePerbandinganQuestion,
-    generateHitungCepatQuestion,
-  ];
-  const extraNumerik =
-    numerikPool[Math.floor(Math.random() * numerikPool.length)];
-  const deretGen =
-    Math.random() < 0.5 ? generateDeretQuestion : generateDeretLompatQuestion;
-
-  const tiu: Question[] = [
-    ...verbal2026,
-    deretGen(1),
-    generateKuantitatifQuestion(2),
-    extraNumerik(3),
-    generateFigural2026Question(Math.random() < 0.5 ? 0 : 1), // Serial or Analogi
-    generateFigural2026Question(Math.random() < 0.5 ? 2 : 3), // Matriks 2x2 or 3x3
-  ];
-
+  const tiu = [...verbal2026, ...numericSet(3), ...figuralSet(2)];
   return [...twk, ...tiu, ...tkp];
 }
 
@@ -329,7 +163,12 @@ export async function getDbStats(): Promise<{
 }> {
   const db = await ensureDbReady();
   const res = await db.execute(
-    `SELECT category, COUNT(*) as cnt FROM questions WHERE active = 1 GROUP BY category`
+    {
+      sql: `SELECT category, COUNT(*) as cnt FROM questions WHERE active = 1
+            AND (category <> 'TIU' OR subtopic IN (${verbalTopics.map(() => "?").join(",")}))
+            GROUP BY category`,
+      args: verbalTopics,
+    }
   );
   const byCategory: Record<Category, number> = { TWK: 0, TIU: 0, TKP: 0 };
   for (const row of res.rows) {

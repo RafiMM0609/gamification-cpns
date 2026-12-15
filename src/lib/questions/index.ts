@@ -5,7 +5,7 @@ import {
   generateBerhitungCepatQuestion,
   generateDeretLompatQuestion,
   generateDeretQuestion,
-  generateFigural2026Question,
+  figuralSet, numericSet, verbalSet,
   generateFiguralQuestion,
   generateHitungCepatQuestion,
   generateKuantitatifQuestion,
@@ -33,52 +33,66 @@ function shuffle<T>(items: T[]): T[] {
   return arr;
 }
 
+function topicSet(bank: Question[], count: number, seenIds: string[]): Question[] {
+  const rank = new Map(seenIds.map((id,i) => [id,i+1]));
+  const groups = new Map<string, Question[]>();
+  for (const q of shuffle(bank)) {
+    if (!groups.has(q.subtopic)) groups.set(q.subtopic, []);
+    groups.get(q.subtopic)!.push(q);
+  }
+  for (const group of groups.values()) {
+    group.sort((a,b) => (rank.get(b.id) ?? 0) - (rank.get(a.id) ?? 0));
+  }
+  const result: Question[] = [];
+  while (groups.size && result.length < count) {
+    for (const [topic, group] of shuffle([...groups])) {
+      const q = group.pop()!;
+      result.push({ ...q, options: shuffle(q.options) });
+      if (!group.length) groups.delete(topic);
+      if (result.length === count) break;
+    }
+  }
+  return result;
+}
+
 export function getAllStaticQuestions(): Question[] {
   return [...ALL_TWK, ...ALL_TIU_VERBAL, ...ALL_TKP];
 }
 
 export function getDrillQuestions(
   mode: DrillMode,
-  vaultIds: string[] = []
+  vaultIds: string[] = [],
+  seenIds: string[] = []
 ): Question[] {
   switch (mode) {
     case "twk":
-      return shuffle(ALL_TWK).slice(0, 5);
-    case "tiu-numerik": {
-      const pool = shuffle([
-        generateDeretQuestion,
-        generateDeretLompatQuestion,
-        generateKuantitatifQuestion,
-        generateBerhitungCepatQuestion,
-        generateAljabarKuadratQuestion,
-        generatePersentaseQuestion,
-        generatePerbandinganQuestion,
-        generateRasioUmurQuestion,
-        generateHitungCepatQuestion,
-      ]);
-      return pool.slice(0, 5).map((gen, idx) => gen(idx + 1));
-    }
+      return topicSet(ALL_TWK, 5, seenIds);
+    case "tiu-numerik":
+      return numericSet(5);
     case "tiu-figural":
-      return shuffle([0, 1, 2, 3, 4, 5])
-        .slice(0, 5)
-        .map((i) => generateFiguralQuestion(i));
+      return figuralSet(5);
     case "tiu-verbal":
-      return shuffle(ALL_TIU_VERBAL).slice(0, 5);
+      return verbalSet(ALL_TIU_VERBAL, 5, seenIds);
     case "tkp":
-      return shuffle(ALL_TKP).slice(0, 5);
+      return topicSet(ALL_TKP, 5, seenIds);
     case "vault": {
       const bank = getAllStaticQuestions();
       const matched = bank.filter((q) => vaultIds.includes(q.id));
-      return matched.length > 0 ? matched : shuffle(ALL_TWK).slice(0, 3);
+      return matched.length > 0 ? matched.map(q => ({ ...q, options: shuffle(q.options) })) : topicSet(ALL_TWK, 3, seenIds);
     }
+    case "sprint":
+      return shuffle([
+        ...topicSet(ALL_TWK, 8, seenIds), ...verbalSet(ALL_TIU_VERBAL, 6, seenIds),
+        ...topicSet(ALL_TKP, 4, seenIds), ...numericSet(5), ...figuralSet(3),
+      ]);
     case "campuran":
     default:
       return [
-        shuffle(ALL_TWK)[0],
+        topicSet(ALL_TWK, 1, seenIds)[0],
         generateRandomNumerikQuestion(1),
         generateFiguralQuestion(-1),
-        shuffle(ALL_TIU_VERBAL)[0],
-        shuffle(ALL_TKP)[0],
+        verbalSet(ALL_TIU_VERBAL, 1, seenIds)[0],
+        topicSet(ALL_TKP, 1, seenIds)[0],
       ];
   }
 }
@@ -91,20 +105,10 @@ export function getDrillQuestions(
  * - TIU: 20/35 (min 4 benar)
  * - TKP: 34/45
  */
-export function generateMiniTryout(): Question[] {
-  const twk = shuffle(ALL_TWK).slice(0, 6);
-  const verbal2026 = shuffle(
-    ALL_TIU_VERBAL.filter((q) => q.subtopic !== "Analogi")
-  ).slice(0, 2);
-  const tiu = [
-    ...verbal2026,
-    generateDeretQuestion(1),
-    generateKuantitatifQuestion(2),
-    generateBerhitungCepatQuestion(3),
-    generateFigural2026Question(0),
-    generateFigural2026Question(2),
-  ];
-  const tkp = shuffle(ALL_TKP).slice(0, 9);
+export function generateMiniTryout(seenIds: string[] = []): Question[] {
+  const twk = topicSet(ALL_TWK, 6, seenIds);
+  const tiu = [...verbalSet(ALL_TIU_VERBAL, 2, seenIds), ...numericSet(3), ...figuralSet(2)];
+  const tkp = topicSet(ALL_TKP, 9, seenIds);
   return [...twk, ...tiu, ...tkp];
 }
 
@@ -173,7 +177,7 @@ export {
   generateBerhitungCepatQuestion,
   generateDeretLompatQuestion,
   generateDeretQuestion,
-  generateFigural2026Question,
+  figuralSet, numericSet, verbalSet,
   generateFiguralQuestion,
   generateHitungCepatQuestion,
   generateKuantitatifQuestion,

@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { createClient, type Client } from "@libsql/client";
+import { createClient, type Client, type InStatement } from "@libsql/client";
 import { TKP_BANK } from "@/lib/questions/tkp";
 import { TKP_EXTRA } from "@/lib/questions/tkp-extra";
 import { TIU_VERBAL_BANK } from "@/lib/questions/tiu";
@@ -153,12 +153,7 @@ export async function ensureDbReady(): Promise<Client> {
           ON sessions(user_id);
       `);
 
-      await seedQuestionsIfNeeded(db, allSeed);
-
-      await db.execute({
-        sql: "INSERT OR REPLACE INTO migrations (name, applied_at) VALUES (?, ?)",
-        args: [marker, new Date().toISOString()],
-      });
+      await seedQuestionsIfNeeded(db, allSeed, marker);
     })().catch((err) => {
       // Allow retry on subsequent requests if transient connection error occurs
       readyPromise = null;
@@ -171,35 +166,39 @@ export async function ensureDbReady(): Promise<Client> {
 
 export async function seedQuestionsIfNeeded(
   db: Client,
-  allSeed: Question[] = getAllSeedQuestions()
+  allSeed: Question[] = getAllSeedQuestions(),
+  marker?: string
 ): Promise<number> {
   const now = new Date().toISOString();
-
-  const stmts = allSeed.map((q) => ({
-    sql: `
-      INSERT INTO questions (
-        id, category, subtopic, source_tag, prompt, options_json, explanation, verified, active, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        category = excluded.category,
-        subtopic = excluded.subtopic,
-        source_tag = excluded.source_tag,
-        prompt = excluded.prompt,
-        options_json = excluded.options_json,
-        explanation = excluded.explanation
-    `,
-    args: [
-      q.id,
-      q.category,
-      q.subtopic,
-      q.sourceTag,
-      q.prompt,
-      JSON.stringify(q.options),
-      q.explanation,
-      now,
-    ],
-  }));
-
-  await db.batch(stmts, "write");
+  const stmts: InStatement[] = [];
+  // Eight parameters per row. Keep each statement below 999 parameters.
+  for (let offset = 0; offset < allSeed.length; offset += 100) {
+    const chunk = allSeed.slice(offset, offset + 100);
+    const values = chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, 1, 1, ?)").join(",");
+    stmts.push({
+      sql: `INSERT INTO questions (
+              id, category, subtopic, source_tag, prompt, options_json, explanation, verified, active, created_at
+            ) VALUES ${values}
+            ON CONFLICT(id) DO UPDATE SET
+              category = excluded.category,
+              subtopic = excluded.subtopic,
+              source_tag = excluded.source_tag,
+              prompt = excluded.prompt,
+              options_json = excluded.options_json,
+              explanation = excluded.explanation`,
+      args: chunk.flatMap(q => [
+        q.id, q.category, q.subtopic, q.sourceTag, q.prompt,
+        JSON.stringify(q.options), q.explanation, now,
+      ]),
+    });
+  }
+  if (marker) {
+    stmts.push({
+      sql: "INSERT OR REPLACE INTO migrations (name, applied_at) VALUES (?, ?)",
+      args: [marker, now],
+    });
+  }
+  // Commit all questions and the marker atomically.
+  if (stmts.length) await db.batch(stmts, "write");
   return allSeed.length;
 }

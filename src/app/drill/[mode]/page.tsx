@@ -1,5 +1,6 @@
 "use client";
 
+import { encodeHistory } from "@/lib/questions/history";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -81,7 +82,7 @@ export default function DrillPage() {
         qsParams.set("vaultIds", prog.vaultIds.join(","));
       }
       if (mode !== "vault" && prog.seenIds.length > 0) {
-        qsParams.set("excludeIds", prog.seenIds.join(","));
+        qsParams.set("seen", encodeHistory(prog.seenIds));
       }
       const res = await fetch(`/api/questions?${qsParams.toString()}`, {
         cache: "no-store",
@@ -102,8 +103,9 @@ export default function DrillPage() {
     } catch {
       // Fallback to local bank if offline
     }
-    const localQs = getDrillQuestions(mode, prog.vaultIds);
+    const localQs = getDrillQuestions(mode, prog.vaultIds, prog.seenIds);
     setQuestions(localQs);
+    if (mode !== "vault") setProgress(recordSeenQuestions(prog, localQs.map(q => q.id)));
   };
 
   useEffect(() => {
@@ -376,9 +378,11 @@ export default function DrillPage() {
               <span className="rounded-lg bg-[var(--tag-bg)] px-2.5 py-0.5 text-[11px] font-extrabold text-[var(--tag-ink)]">
                 {current.category} · {current.subtopic}
               </span>
-              <span className="hidden rounded-lg border border-[var(--line)] bg-[var(--surface-warm)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--ink-muted)] sm:inline-block">
-                {current.sourceTag}
-              </span>
+              {picked && (
+                <span className="rounded-lg border border-[var(--line)] bg-[var(--surface-warm)] px-2 py-0.5 text-[10.5px] font-bold text-[var(--ink-muted)]">
+                  {current.sourceTag}
+                </span>
+              )}
             </div>
             {current.procedural && (
               <button

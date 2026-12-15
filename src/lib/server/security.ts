@@ -1,3 +1,4 @@
+import { HISTORY_LIMIT } from "@/lib/questions/history";
 import type { NextRequest } from "next/server";
 import type { Category } from "@/lib/questions/types";
 import type { CategoryStats, TryoutRecord, UserProgress } from "@/lib/store";
@@ -195,7 +196,7 @@ export function sanitizeProgressPayload(raw: unknown): UserProgress | null {
     weeklyKey: cleanWeekStr(o.weeklyKey),
     sfxEnabled: typeof o.sfxEnabled === "boolean" ? o.sfxEnabled : true,
     vaultIds: cleanStringArray(o.vaultIds, 200, 100),
-    seenIds: cleanStringArray(o.seenIds, 300, 100),
+    seenIds: cleanStringArray(o.seenIds, HISTORY_LIMIT, 100),
     unlockedBadges: cleanStringArray(o.unlockedBadges, 50, 64),
     stats: {
       TWK: cleanCategoryStats(rawStats.TWK),

@@ -1,5 +1,6 @@
 "use client";
 
+import { encodeHistory } from "@/lib/questions/history";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
@@ -77,7 +78,7 @@ export default function TryoutPage() {
     try {
       const qsParams = new URLSearchParams();
       if (progress.seenIds.length > 0) {
-        qsParams.set("excludeIds", progress.seenIds.join(","));
+        qsParams.set("seen", encodeHistory(progress.seenIds));
       }
       const url = qsParams.toString()
         ? `/api/tryout?${qsParams.toString()}`
@@ -99,7 +100,9 @@ export default function TryoutPage() {
     } catch {
       // Fallback to local generator
     }
-    setQuestions(generateMiniTryout());
+    const local = generateMiniTryout(progress.seenIds);
+    setQuestions(local);
+    setProgress(recordSeenQuestions(progress, local.map(q => q.id)));
     setPhase("active");
   };
 
@@ -173,9 +176,8 @@ export default function TryoutPage() {
               Uji Mental & Passing Grade SKD
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-muted)] sm:text-sm">
-              Skala 1/5 CAT BKN 2026: <strong>22 soal</strong> (6 TWK, 7 TIU, 9
-              TKP) dengan timer <strong>20 menit</strong>. Pembahasan terbuka
-              setelah ujian selesai.
+              Simulasi 1/5 SKD 2026 dengan <strong>22 soal</strong> (6 TWK, 7 TIU, 9
+              TKP) dengan timer <strong>20 menit</strong>. Target latihan disesuaikan dari ambang batas kebutuhan umum. Bobot tiap pilihan TKP dibuat untuk latihan.
             </p>
           </div>
 

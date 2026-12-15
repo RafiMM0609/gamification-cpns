@@ -38,6 +38,33 @@ function regularPolygonPoints(sides: number, cx = 50, cy = 50, r = 28): string {
 
 export function FiguralSVG({ spec, size = 76 }: FiguralSVGProps) {
   const patId = useId();
+  if (spec.shape === "dial" || spec.shape === "wheel") {
+    const ink = (i: number) => (spec.mask ?? 0) & (1 << i) ? "var(--ink)" : "var(--surface)";
+    return (
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true"
+        className="block max-w-full" stroke="var(--ink)" strokeWidth="2.5">
+        {[1, 2, 5, 8, 7, 6, 3, 0].map((pos, i) => (
+          <g key={pos} transform={`rotate(${i * 45} 50 50)`} fill={ink(pos)}>
+            {spec.shape === "dial" ?
+              <circle cx="50" cy="14" r="9" /> :
+              <path d="M33.2 9.35 A44 44 0 0 1 66.8 9.35 L55.75 36.14 A15 15 0 0 0 44.25 36.14 Z" />}
+          </g>
+        ))}
+        <circle cx="50" cy="50" r={spec.shape === "dial" ? 9 : 12} fill={ink(4)} />
+      </svg>
+    );
+  }
+  if (spec.shape === "grid") {
+    return (
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true" className="block max-w-full">
+        {Array.from({ length: 9 }, (_, i) => (
+          <rect key={i} x={6 + 30 * (i % 3)} y={6 + 30 * Math.floor(i / 3)}
+            width={28} height={28} rx={3} stroke="var(--ink)" strokeWidth={2}
+            fill={(spec.mask ?? 0) & (1 << i) ? "var(--ink)" : "var(--surface)"} />
+        ))}
+      </svg>
+    );
+  }
   const fillMode: FiguralFill =
     spec.fill ?? (spec.filled ? "solid" : "empty");
 
@@ -234,8 +261,8 @@ export function FiguralSVG({ spec, size = 76 }: FiguralSVGProps) {
 }
 
 /**
- * Unified visual prompt renderer for all 5 CPNS Figural modes:
- * - series: 3 steps + '?'
+ * Render current prompts and legacy mirror/odd-one-out questions.
+ * - series: 3 or 4 steps + '?'
  * - analogy: A -> B :: C -> ?
  * - odd-one-out: no prompt box (options A-E directly)
  * - matrix: 3x3 Raven grid with bottom-right '?'
@@ -248,15 +275,13 @@ export function FiguralPromptView({ prompt }: { prompt: FiguralPrompt }) {
 
   if (prompt.kind === "series") {
     return (
-      <div className="grid grid-cols-4 gap-2 rounded-2xl border-2 border-dashed border-[var(--line)] bg-[var(--surface-warm)] p-2.5">
+      <div className="grid gap-1 rounded-2xl border-2 border-dashed border-[var(--line)] bg-[var(--surface-warm)] p-1.5"
+        style={{ gridTemplateColumns: `repeat(${prompt.steps.length + 1}, minmax(0, 1fr))` }}>
         {prompt.steps.map((spec, i) => (
           <div
             key={i}
             className="relative flex aspect-square items-center justify-center rounded-xl border-2 border-[var(--line)] bg-[var(--surface)] p-1 shadow-[0_2px_0_var(--line)]"
           >
-            <span className="absolute left-1.5 top-0.5 text-[9.5px] font-extrabold text-[var(--ink-muted)]">
-              {i + 1}
-            </span>
             <FiguralSVG spec={spec} size={64} />
           </div>
         ))}

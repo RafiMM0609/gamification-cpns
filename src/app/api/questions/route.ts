@@ -1,3 +1,4 @@
+import { readHistory } from "@/lib/questions/history";
 import { NextRequest, NextResponse } from "next/server";
 import type { DrillMode } from "@/lib/questions/types";
 import {
@@ -38,11 +39,7 @@ export async function GET(req: NextRequest) {
       .map((s) => s.trim())
       .filter(Boolean)
       .slice(0, 100);
-    const excludeIds = (sp.get("excludeIds") || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .slice(0, 300);
+    const excludeIds = readHistory(req.nextUrl.searchParams);
 
     const [questions, stats] = await Promise.all([
       getDrillQuestionsFromDb(mode, vaultIds, excludeIds),

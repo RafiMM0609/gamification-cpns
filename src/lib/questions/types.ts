@@ -1,6 +1,9 @@
 export type Category = "TWK" | "TIU" | "TKP";
 
 export type FiguralShape =
+  | "grid"
+  | "dial"
+  | "wheel"
   | "arrow"
   | "flag"
   | "lshape"
@@ -14,7 +17,8 @@ export type FiguralFill = "empty" | "striped" | "solid";
 
 export interface FiguralSpec {
   shape: FiguralShape;
-  angle: number; // 0, 90, 180, 270
+  mask?: number; // 9-bit, row-major grid from top left
+  angle: number; // degrees clockwise
   flipX?: boolean;
   flipY?: boolean;
   fill?: FiguralFill;
@@ -51,6 +55,7 @@ export interface Question {
   options: QuestionOption[];
   explanation: string;
   procedural?: boolean;
+  pattern?: string; // Stable generator name for diagnostics, never used as a hint
 }
 
 export type DrillMode =
