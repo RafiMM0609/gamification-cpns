@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Award, Fingerprint, Sparkles } from "lucide-react";
 import { sfx } from "@/lib/sfx";
 
@@ -27,7 +27,23 @@ export function HoloRewardCard({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
 
-  const stopCharge = () => {
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
+
+  const stopCharge = (e?: React.PointerEvent<HTMLDivElement>) => {
+    if (e && e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture release errors on iOS Safari
+      }
+    }
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;

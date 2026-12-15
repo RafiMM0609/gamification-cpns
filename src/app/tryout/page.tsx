@@ -319,7 +319,7 @@ export default function TryoutPage() {
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="relative z-20 grid grid-cols-2 gap-2.5">
           <Link
             href="/"
             className="btn-3d btn-neutral flex items-center justify-center rounded-2xl py-2.5 text-sm font-extrabold"

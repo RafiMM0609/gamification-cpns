@@ -368,7 +368,7 @@ export default function SprintPage() {
           />
         </div>
 
-        <div className="grid w-full grid-cols-2 gap-2.5 pt-1">
+        <div className="relative z-20 grid w-full grid-cols-2 gap-2.5 pt-1">
           <Link
             href="/"
             className="btn-3d btn-neutral flex items-center justify-center rounded-2xl py-3 text-sm font-extrabold"

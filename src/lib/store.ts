@@ -495,7 +495,15 @@ export function hydrateServerProgress(
   const local = loadProgress();
   const base = createDefaultProgress();
   const serverXp = typeof serverProg.xp === "number" ? serverProg.xp : 0;
-  if (serverXp === 0 && local.xp > 0) {
+  const localAnswered =
+    local.stats.TWK.answered +
+    local.stats.TIU.answered +
+    local.stats.TKP.answered;
+  const serverAnswered =
+    (serverProg.stats?.TWK?.answered ?? 0) +
+    (serverProg.stats?.TIU?.answered ?? 0) +
+    (serverProg.stats?.TKP?.answered ?? 0);
+  if (localAnswered > serverAnswered || (local.xp > serverXp && localAnswered >= serverAnswered)) {
     scheduleProgressSync(local);
     return local;
   }

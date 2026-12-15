@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import {
   fetchSession,
+  getCachedUser,
   logoutClient,
   type ClientUser,
 } from "@/lib/auth-client";
@@ -55,25 +56,26 @@ export function Navbar() {
     pathname.startsWith("/auth");
 
   useEffect(() => {
+    fetchSession((serverProg) => {
+      hydrateServerProgress(serverProg);
+    }).then((s) => setUser(s.user));
+  }, []);
+
+  useEffect(() => {
     const sync = () => setProgress(loadProgress());
     const syncTheme = () => setTheme(loadTheme());
-    const syncAuth = () => {
-      fetchSession((serverProg) => {
-        hydrateServerProgress(serverProg);
-      }).then((s) => setUser(s.user));
-    };
+    const syncCachedAuth = () => setUser(getCachedUser());
     sync();
     syncTheme();
-    syncAuth();
     setGreeting(getGreeting(new Date().getHours()));
     window.addEventListener("oyen-progress-updated", sync);
     window.addEventListener("oyen-theme-updated", syncTheme);
-    window.addEventListener("oyen-auth-updated", syncAuth);
+    window.addEventListener("oyen-auth-updated", syncCachedAuth);
     window.addEventListener("storage", sync);
     return () => {
       window.removeEventListener("oyen-progress-updated", sync);
       window.removeEventListener("oyen-theme-updated", syncTheme);
-      window.removeEventListener("oyen-auth-updated", syncAuth);
+      window.removeEventListener("oyen-auth-updated", syncCachedAuth);
       window.removeEventListener("storage", sync);
     };
   }, [pathname]);
