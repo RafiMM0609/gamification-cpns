@@ -25,13 +25,17 @@ function pruneBuckets(now: number) {
 }
 
 export function getClientIp(req: NextRequest): string {
+  const cfIp = req.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp.slice(0, 64);
+
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp.slice(0, 64);
+
   const xff = req.headers.get("x-forwarded-for");
   if (xff) {
     const first = xff.split(",")[0]?.trim();
     if (first) return first.slice(0, 64);
   }
-  const realIp = req.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp.slice(0, 64);
   return "local";
 }
 

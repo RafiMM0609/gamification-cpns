@@ -4,6 +4,7 @@ import { ensureDbReady } from "./db";
 
 export const SESSION_COOKIE_NAME = "oyen_session";
 export const GOOGLE_STATE_COOKIE_NAME = "oyen_google_state";
+export const GOOGLE_PKCE_COOKIE_NAME = "oyen_google_pkce";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 export interface AuthUser {
@@ -37,6 +38,13 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   const keyBuf = Buffer.from(keyHex, "hex");
   if (derived.length !== keyBuf.length) return false;
   return crypto.timingSafeEqual(derived, keyBuf);
+}
+
+export function timingSafeEqualStr(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 function hashToken(rawToken: string): string {
@@ -257,8 +265,45 @@ export async function upsertGoogleUser(params: {
 
   if (existing) {
     const id = String(existing.id);
+    const existingGoogleId = String(existing.google_id || "");
+
+    if (existingGoogleId && existingGoogleId !== params.googleId) {
+      throw new Error("GOOGLE_ID_MISMATCH");
+    }
+
     const nextName = String(existing.name || params.name || email.split("@")[0]);
     const nextAvatar = params.avatarUrl || String(existing.avatar_url || "");
+
+    if (!existingGoogleId) {
+      // Prevent Pre-Account Takeover: clear unverified password_hash and revoke all existing sessions atomically
+      await db.batch(
+        [
+          {
+            sql: `UPDATE users
+                  SET google_id = ?, password_hash = '', avatar_url = ?, name = ?, updated_at = ?
+                  WHERE id = ?`,
+            args: [params.googleId, nextAvatar, nextName, now, id],
+          },
+          {
+            sql: `DELETE FROM sessions WHERE user_id = ?`,
+            args: [id],
+          },
+        ],
+        "write"
+      );
+      const updatedRow = {
+        ...existing,
+        google_id: params.googleId,
+        password_hash: "",
+        avatar_url: nextAvatar,
+        name: nextName,
+      };
+      return {
+        user: mapUserRow(updatedRow),
+        progressJson: String(existing.progress_json || ""),
+      };
+    }
+
     await db.execute({
       sql: `UPDATE users
             SET google_id = ?, avatar_url = ?, name = ?, updated_at = ?

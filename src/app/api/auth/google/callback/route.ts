@@ -2,13 +2,33 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import {
   createSession,
+  GOOGLE_PKCE_COOKIE_NAME,
   GOOGLE_STATE_COOKIE_NAME,
   isGoogleOAuthConfigured,
+  timingSafeEqualStr,
   upsertGoogleUser,
 } from "@/lib/server/auth";
-import { resolveSafeOrigin, securityLog } from "@/lib/server/security";
+import {
+  checkRateLimit,
+  getClientIp,
+  resolveSafeOrigin,
+  securityLog,
+} from "@/lib/server/security";
 
 export async function GET(req: NextRequest) {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`google-cb:${ip}`, 25, 15 * 60_000);
+  if (!rl.allowed) {
+    securityLog("google_oauth_rate_limited", { ip, stage: "callback" });
+    return NextResponse.json(
+      {
+        error:
+          "Terlalu banyak percobaan login Google. Coba lagi beberapa menit lagi.",
+      },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const origin = resolveSafeOrigin(req);
 
   if (!isGoogleOAuthConfigured()) {
@@ -17,6 +37,12 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  const cookieStore = await cookies();
+  const expectedState = cookieStore.get(GOOGLE_STATE_COOKIE_NAME)?.value;
+  const codeVerifier = cookieStore.get(GOOGLE_PKCE_COOKIE_NAME)?.value;
+  cookieStore.delete(GOOGLE_STATE_COOKIE_NAME);
+  cookieStore.delete(GOOGLE_PKCE_COOKIE_NAME);
+
   const sp = req.nextUrl.searchParams;
   if (sp.get("error")) {
     return NextResponse.redirect(new URL("/auth?error=google_denied", origin));
@@ -24,11 +50,14 @@ export async function GET(req: NextRequest) {
 
   const code = sp.get("code");
   const state = sp.get("state");
-  const cookieStore = await cookies();
-  const expectedState = cookieStore.get(GOOGLE_STATE_COOKIE_NAME)?.value;
-  cookieStore.delete(GOOGLE_STATE_COOKIE_NAME);
 
-  if (!code || !state || !expectedState || state !== expectedState) {
+  if (
+    !code ||
+    !state ||
+    !expectedState ||
+    !codeVerifier ||
+    !timingSafeEqualStr(state, expectedState)
+  ) {
     securityLog("google_oauth_invalid_state", {});
     return NextResponse.redirect(
       new URL("/auth?error=google_invalid_state", origin)
@@ -46,6 +75,7 @@ export async function GET(req: NextRequest) {
         client_secret: process.env.GOOGLE_CLIENT_SECRET!.trim(),
         redirect_uri: redirectUri,
         grant_type: "authorization_code",
+        code_verifier: codeVerifier,
       }),
     });
 
