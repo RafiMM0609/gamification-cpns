@@ -59,7 +59,9 @@ export function getDrillQuestions(
       return pool.slice(0, 5).map((gen, idx) => gen(idx + 1));
     }
     case "tiu-figural":
-      return [0, 1, 2, 3, 4].map((i) => generateFiguralQuestion(i));
+      return shuffle([0, 1, 2, 3, 4, 5])
+        .slice(0, 5)
+        .map((i) => generateFiguralQuestion(i));
     case "tiu-verbal":
       return shuffle(ALL_TIU_VERBAL).slice(0, 5);
     case "tkp":
@@ -74,7 +76,7 @@ export function getDrillQuestions(
       return [
         shuffle(ALL_TWK)[0],
         generateRandomNumerikQuestion(1),
-        generateFigural2026Question(-1),
+        generateFiguralQuestion(-1),
         shuffle(ALL_TIU_VERBAL)[0],
         shuffle(ALL_TKP)[0],
       ];

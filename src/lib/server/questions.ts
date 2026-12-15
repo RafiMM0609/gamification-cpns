@@ -140,8 +140,14 @@ export async function getDrillQuestionsFromDb(
       }
       return pool.slice(0, 5).map((gen, idx) => gen(idx + 1));
     }
-    case "tiu-figural":
-      return [0, 1, 2, 3, 4].map((i) => generateFiguralQuestion(i));
+    case "tiu-figural": {
+      const indices = [0, 1, 2, 3, 4, 5];
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indices[i], indices[j]] = [indices[j], indices[i]];
+      }
+      return indices.slice(0, 5).map((i) => generateFiguralQuestion(i));
+    }
     case "tiu-verbal":
       return queryByCategory("TIU", 5, excludeIds);
     case "tkp":
@@ -156,6 +162,11 @@ export async function getDrillQuestionsFromDb(
         queryByCategory("TIU", 6, excludeIds),
         queryByCategory("TKP", 4, excludeIds),
       ]);
+      const figIndices = [0, 1, 2, 3, 4, 5];
+      for (let i = figIndices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [figIndices[i], figIndices[j]] = [figIndices[j], figIndices[i]];
+      }
       const mixed: Question[] = [
         ...twk,
         ...verbal,
@@ -165,8 +176,9 @@ export async function getDrillQuestionsFromDb(
         generatePersentaseQuestion(3),
         generatePerbandinganQuestion(4),
         generateRandomNumerikQuestion(5),
-        generateFiguralQuestion(0),
-        generateFiguralQuestion(1),
+        generateFiguralQuestion(figIndices[0]),
+        generateFiguralQuestion(figIndices[1]),
+        generateFiguralQuestion(figIndices[2]),
       ];
       for (let i = mixed.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -184,7 +196,7 @@ export async function getDrillQuestionsFromDb(
       return [
         ...twk,
         generateRandomNumerikQuestion(1),
-        generateFiguralQuestion(2),
+        generateFiguralQuestion(-1),
         ...verbal,
         ...tkp,
       ];

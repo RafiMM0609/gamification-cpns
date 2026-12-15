@@ -227,7 +227,7 @@ export default function SprintPage() {
           setQuestions((prevQs) => [
             ...prevQs,
             generateRandomNumerikQuestion(prevQs.length),
-            generateFiguralQuestion(prevQs.length % 5),
+            generateFiguralQuestion(-1),
           ]);
         }
         return nextIdx;
