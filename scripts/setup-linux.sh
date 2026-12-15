@@ -99,7 +99,7 @@ PrivateTmp=true
 WantedBy=multi-user.target
 EOF
 
-sudo -v
+sudo -n true 2>/dev/null || sudo -v
 if [[ -n $existing_unit ]]; then
   sudo systemctl stop "$SERVICE"
 fi
