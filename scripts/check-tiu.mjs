@@ -1,4 +1,4 @@
-import { checkComparison, checkPicture } from "./validate-patterns.mjs";
+import { checkComparison, checkNumeric2026, checkPicture } from "./validate-patterns.mjs";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -70,7 +70,7 @@ function validate(q) {
       if (a.cornerDot !== undefined) assert.equal(t.cornerDot,(c.cornerDot+b.cornerDot-a.cornerDot+4)%4);
     }
   }
-  if (q.procedural && !q.figuralPrompt && !q.sequence && checkComparison(q)) return;
+  if (q.procedural && !q.figuralPrompt && !q.sequence && (checkNumeric2026(q) || checkComparison(q))) return;
   if (q.subtopic === "Perbandingan Kuantitatif") {
     const [pct, base, ...rest] = q.prompt.match(/\d+/g).map(Number);
     const x = pct * base / 100;
@@ -168,8 +168,8 @@ try {
   verbal.forEach(validate);
   assert.deepEqual(Object.values(Object.groupBy(verbal,q=>q.subtopic)).map(qs=>qs.length).sort(),[66,67,67]);
   for (let i=0;i<1000;i++) {
-    const nums = bank.numericSet(30), figs = bank.figuralSet(30);
-    assert.equal(new Set(nums.map(q=>q.subtopic)).size,30);
+    const nums = bank.numericSet(33), figs = bank.figuralSet(30);
+    assert.equal(new Set(nums.map(q=>q.subtopic)).size,33);
     assert.equal(new Set(figs.map(q=>q.pattern)).size,30);
     assert.equal(new Set(figs.slice(0,3).map(q=>q.figuralPrompt.kind)).size,3);
     [...nums,...figs].forEach(validate);
@@ -199,7 +199,7 @@ try {
   const first = (await server.getDrillQuestionsFromDb("tiu-verbal")).map(q=>q.id);
   const second = await server.getDrillQuestionsFromDb("tiu-verbal",[],first);
   assert.ok(second.every(q=>!first.includes(q.id)));
-  console.log("OK: 200 verbal, 60,000 generated questions, drills, tryout, Vault, exclusions");
+  console.log("OK: 200 verbal, 63,000 generated questions, drills, tryout, Vault, exclusions");
 } finally {
   getDb().close();
   rmSync(dir,{recursive:true,force:true});

@@ -7,6 +7,7 @@ import type {
 
 import { extraSeries, extraAnalogies, extraMatrices } from "./figural-patterns";
 import { numeric, randInt, shuffle } from "./generator-utils";
+import { arithmetic2026 } from "./numeric-2026";
 import { extraArithmetic, extraComparisons, extraSequences, extraStories } from "./numeric-patterns";
 
 /**
@@ -420,7 +421,8 @@ function sample(groups: Generator[][], count: number): Question[] {
 export function numericSet(count: number): Question[] {
   return sample([
     [generateDeretQuestion, generateDeretLompatQuestion, mixedSequence, sumSequence, ...extraSequences],
-    [generateBerhitungCepatQuestion, generateAljabarKuadratQuestion, operations, ...extraArithmetic],
+    // Berhitung rebalanced: 70% SKD 2026 5-option evaluation style (7) + 30% classic direct compute (3)
+    [...arithmetic2026, generateBerhitungCepatQuestion, generateAljabarKuadratQuestion, extraArithmetic[0]],
     [generateKuantitatifQuestion, compareThree, ...extraComparisons],
     [generateHitungCepatQuestion, generatePersentaseQuestion, generatePerbandinganQuestion,
       generateRasioUmurQuestion, average, jointWork, ...extraStories],

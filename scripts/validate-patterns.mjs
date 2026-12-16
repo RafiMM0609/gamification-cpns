@@ -70,6 +70,7 @@ export function checkPicture(q,t) {
   return true;
 }
 
+
 export function checkComparison(q) {
   const [a,b,c,d,e,f] = q.prompt.match(/\d+/g).map(Number);
   const values = {
@@ -87,3 +88,74 @@ export function checkComparison(q) {
   }
   return true;
 }
+
+export function checkNumeric2026(q) {
+  const nums = (s) => s.replaceAll(".", "").match(/\d+/g)?.map(Number) ?? [];
+  switch (q.subtopic) {
+    case "Kesetaraan Perkalian": {
+      for (const opt of q.options) {
+        const [a, b, c, d] = nums(opt.text);
+        assert.equal(opt.correct, a * b === c * d, opt.text);
+      }
+      return true;
+    }
+    case "Kesetaraan Pembagian": {
+      for (const opt of q.options) {
+        const [a, b, c, d] = nums(opt.text);
+        assert.equal(opt.correct, a * d === c * b, opt.text);
+      }
+      return true;
+    }
+    case "Kesetaraan Persentase": {
+      for (const opt of q.options) {
+        const [p1, h1, p2, h2] = nums(opt.text);
+        assert.equal(opt.correct, p1 * h1 === p2 * h2, opt.text);
+      }
+      return true;
+    }
+    case "Kesetaraan Pecahan": {
+      for (const opt of q.options) {
+        const [n1, d1, m1, n2, d2, m2] = nums(opt.text);
+        assert.equal(opt.correct, n1 * m1 * d2 === n2 * m2 * d1, opt.text);
+      }
+      return true;
+    }
+    case "Kesetaraan Selisih": {
+      for (const opt of q.options) {
+        const [a, b, c, d] = nums(opt.text);
+        assert.equal(opt.correct, a - b === c - d, opt.text);
+      }
+      return true;
+    }
+    case "Evaluasi Hasil Perkalian": {
+      const findMax = q.prompt.includes("paling besar");
+      const vals = q.options.map((opt) => {
+        const [a, b] = nums(opt.text);
+        return { opt, val: a * b };
+      });
+      const target = findMax
+        ? Math.max(...vals.map((v) => v.val))
+        : Math.min(...vals.map((v) => v.val));
+      assert.equal(vals.filter((v) => v.val === target).length, 1, q.prompt);
+      for (const v of vals) assert.equal(v.opt.correct, v.val === target, v.opt.text);
+      return true;
+    }
+    case "Evaluasi Harga Satuan": {
+      const vals = q.options.map((opt) => {
+        const [total, qty] = nums(opt.text);
+        return { opt, total, qty };
+      });
+      let best = vals[0];
+      for (const v of vals.slice(1)) {
+        if (v.total * best.qty < best.total * v.qty) best = v;
+      }
+      const ties = vals.filter((v) => v.total * best.qty === best.total * v.qty);
+      assert.equal(ties.length, 1, q.prompt);
+      for (const v of vals) assert.equal(v.opt.correct, v === best, v.opt.text);
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
