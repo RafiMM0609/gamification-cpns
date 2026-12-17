@@ -20,8 +20,6 @@ import { FiguralPromptView, FiguralSVG } from "@/components/FiguralSVG";
 import { HoloRewardCard } from "@/components/HoloRewardCard";
 import { OyenAvatar, type OyenMood } from "@/components/OyenAvatar";
 import {
-  generateFiguralQuestion,
-  generateRandomNumerikQuestion,
   getDrillQuestions,
   scoreAnswer,
   type DrillMode,
@@ -177,22 +175,6 @@ export default function DrillPage() {
     });
     setProgress(updated);
     window.dispatchEvent(new Event("oyen-progress-updated"));
-  };
-
-  const handleRegen = () => {
-    if (!current || !current.procedural) return;
-    const isFigural = Boolean(current.figuralPrompt || current.figuralSteps);
-    const fresh: Question = isFigural
-      ? generateFiguralQuestion(-1)
-      : generateRandomNumerikQuestion(idx);
-    const copy = questions.slice();
-    copy[idx] = fresh;
-    setQuestions(copy);
-    setPicked(null);
-    setLastResult(null);
-    setBounceKey((k) => k + 1);
-    setOyenMood("hero");
-    sfx.click(progress.sfxEnabled);
   };
 
   const handleReport = async (questionId: string) => {
@@ -384,16 +366,6 @@ export default function DrillPage() {
                 </span>
               )}
             </div>
-            {current.procedural && (
-              <button
-                type="button"
-                onClick={handleRegen}
-                className="btn-3d btn-primary inline-flex items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-extrabold"
-              >
-                <RefreshCw className="h-3 w-3" />
-                Acak
-              </button>
-            )}
           </div>
 
           <p className="text-[14.5px] font-bold leading-snug text-[var(--ink)] sm:text-base sm:leading-relaxed">
