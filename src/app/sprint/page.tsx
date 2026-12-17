@@ -174,7 +174,7 @@ export default function SprintPage() {
     const nextMaxCombo = Math.max(maxCombo, nextCombo);
 
     const gainedXp = isOptimal
-      ? points * 2 + Math.min(10, nextCombo * 2)
+      ? points + Math.min(3, nextCombo)
       : nextWrongStreak === 1
         ? 0
         : -(nextWrongStreak - 1);
