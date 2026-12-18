@@ -1291,13 +1291,13 @@ const groups: Array<[string, Case[]]> = [
       "Hitung ulang memperbaiki laporan kali ini. Pemeriksaan rumus dan batas data membantu mencegah simpulan berlebihan pada laporan selanjutnya.",
     ],
     [
-      "Anda harus membagikan materi pelatihan berukuran besar kepada mitra yang hanya perlu membaca.",
+      "Anda harus membagikan materi pelatihan berukuran besar yang masih akan diperbarui berkala kepada mitra yang hanya perlu membaca tanpa mengubah isi.",
       "Gunakan tautan baca terbatas pada peserta dan uji aksesnya.",
       "Bagikan salinan terkompresi ke alamat mitra yang telah dikonfirmasi.",
       "Pecah berkas menjadi beberapa kiriman terpisah.",
       "Berikan akses edit kepada seluruh domain mitra agar mudah dibuka.",
       "Pakai tautan publik permanen untuk menghindari permintaan izin.",
-      "Pengiriman terkonfirmasi tepat sasaran. Akses baca yang diuji menjaga satu versi dan membatasi hak sesuai kebutuhan.",
+      "Salinan terkompresi aman dikirim tetapi berisiko usang saat materi diperbarui. Tautan baca terbatas yang diuji menjaga satu versi terbaru sekaligus membatasi hak akses sesuai kebutuhan.",
     ],
     [
       "Rekan kesulitan membaca laporan karena warna merah dan hijau sulit dibedakan pada grafik.",
